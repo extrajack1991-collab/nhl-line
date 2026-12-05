@@ -379,13 +379,17 @@ nav.bottom button[aria-current="page"] { color: var(--accent); font-weight: 600 
     const fav = g.favorite ? `<span class="tag" title="Прогноз: вероятнее победит">Прогноз ${esc(tname(g.favorite.abbr, g.favorite.name))} ${pct(g.favorite.p, 0)}</span>` : '';
     const o = g.regulation_lines ? Odds(g) : null;
     const open = S.expanded.has(g.key);
+    const source = g.line_source;
+    const sourceAge = source?.generated_utc ? (nowMs() - new Date(source.generated_utc).getTime()) / 3600e3 : null;
+    const sourceStale = sourceAge != null && sourceAge > LINE_MAX_AGE_H;
     return `<article class="gcard">
       <button class="gmain" type="button" data-game="${i}" aria-label="${esc(g.home?.name)} — ${esc(g.away?.name)}, линия матча">
         <div class="gtop"><span class="when">${esc(localTime(start))}</span><span class="tags">${state}${bet}${fav}</span></div>
         <div class="teams">${TeamRow(g.home.abbr, 'home', g, res)}${TeamRow(g.away.abbr, 'away', g, res)}</div>
         ${o ? o.html : `<div class="odds">${['П1', 'X', 'П2'].map(k => `<div class="odd fair"><small>${k}</small><b>—</b></div>`).join('')}</div>`}
-        <div class="gfoot"><span>${o ? `Осн. время · ${esc(o.src)}${(() => { const t = /Марафон/.test(o.src) ? g.quotes?.marathon_utc : /Fonbet/.test(o.src) ? g.quotes?.fonbet_utc : null; const old = !/Марафон/.test(o.src) && /Fonbet/.test(o.src) && S.inputs?.fonbet?.stale; return t ? ' · ' + esc(hm(t)) + (old ? ' · устарела' : '') : ''; })()}` : 'Линия ещё не рассчитана'}</span>${res ? `<span>итог: ${res.end === 'REG' ? 'основное время' : `${res.end === 'OT' ? 'овертайм' : 'буллиты'} · 60 мин ${res.reg_home}:${res.reg_away}`}</span>` : ''}</div>
+        <div class="gfoot"><span>${o ? `Осн. время · ${esc(o.src)}${(() => { const t = /Марафон/.test(o.src) ? g.quotes?.marathon_utc : /Fonbet/.test(o.src) ? g.quotes?.fonbet_utc : null; const old = !/Марафон/.test(o.src) && /Fonbet/.test(o.src) && (source?.inputs?.fonbet?.stale ?? S.inputs?.fonbet?.stale); return t ? ' · ' + esc(hm(t)) + (old ? ' · устарела' : '') : ''; })()}` : 'Линия ещё не рассчитана'}</span>${res ? `<span>итог: ${res.end === 'REG' ? 'основное время' : `${res.end === 'OT' ? 'овертайм' : 'буллиты'} · 60 мин ${res.reg_home}:${res.reg_away}`}</span>` : ''}</div>
       </button>
+      ${source ? `<div class="note${sourceStale ? ' stale' : ''}" data-forecast-source="${esc(source.run_id || '')}"><b>Прогноз этой игры:</b> расчёт ${esc(hm(source.generated_utc))}${sourceStale ? ` · устарел (${esc(ageTxt(source.generated_utc))})` : ''}.</div>${InputsNote(source.inputs)}` : ''}
       <button class="more" type="button" data-more="${esc(g.key)}" aria-expanded="${open}"><span>Форма и статистика команд</span><span class="chev">▾</span></button>
       ${open ? `<div class="extra">${GameExtra(g, g.away.abbr, g.home.abbr)}</div>` : ''}
     </article>`;
@@ -425,7 +429,7 @@ nav.bottom button[aria-current="page"] { color: var(--accent); font-weight: 600 
     if (age > LINE_MAX_AGE_H) return { kind: 'stale', gen, age, reason: `нового расчёта нет дольше ${LINE_MAX_AGE_H} ч` };
     return { kind: 'current', gen, age };
   }
-  const actionable = g => S.line?.kind === 'current' && nowMs() < new Date(g.start_utc).getTime();
+  const actionable = g => S.line?.kind === 'current' && nowMs() < new Date(g.start_utc).getTime() && (!g.line_source?.generated_utc || (nowMs() - new Date(g.line_source.generated_utc).getTime()) / 3600e3 <= LINE_MAX_AGE_H);
   const decTxt = (d, act) => d === 'BET' && !act ? 'BET · не действует' : (d || '—');
   function InputsNote(inp) {
     if (!inp) return '';
