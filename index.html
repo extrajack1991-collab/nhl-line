@@ -843,7 +843,7 @@ nav.bottom button[aria-current="page"] { color: var(--accent); font-weight: 600 
     const health = `<section class="panelbox"><h3><span>Источники и сборщики</span>${LevelPill(h.level)}</h3>
       <div class="hlist">${(bad.length ? bad : checks.slice(0, 3)).map(c => `<div><i class="${c.level}"></i><span><b>${esc(c.check)}</b> — ${esc(c.detail)}</span></div>`).join('')}</div>
       <details class="foot"><summary>Все проверки · ${checks.length}${bad.length ? ', с замечаниями ' + bad.length : ', замечаний нет'}</summary><div class="hlist">${checks.map(c => `<div><i class="${c.level}"></i><span><b>${esc(c.check)}</b> — ${esc(c.detail)}</span></div>`).join('')}</div></details>
-      <div class="foot">Проверка ${esc(hm(h.checked_utc))} (${esc(ageTxt(h.checked_utc))} назад). Рынок — ${esc((A.market_books || []).join(', '))}; только цена — ${esc((A.price_only_books || []).join(', '))}.</div></section>`;
+      <div class="foot">Мониторинг ${esc(hm(h.checked_utc))} (${esc(ageTxt(h.checked_utc))} назад).${h.line_checked_utc ? ' Линия проверена отдельно в ' + esc(hm(h.line_checked_utc)) + '.' : ''} Рынок — ${esc((A.market_books || []).join(', '))}. Только цена — ${esc((A.price_only_books || []).join(', '))}.</div></section>`;
     // источники: дата самих данных и покрытие отдельно от успешности загрузки (контрольный аудит 11.2026)
     const srcs = A.sources || [];
     const srcBox = srcs.length ? `<section class="panelbox" style="grid-column:1 / -1"><h3><span>Источники данных · расчёт ${esc(A.sources_day ? dayParts(A.sources_day).day : '')}</span></h3>
