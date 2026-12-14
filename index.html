@@ -746,7 +746,7 @@ nav.bottom button[aria-current="page"] { color: var(--accent); font-weight: 600 
           <dt>Коэффициент</dt><dd>${odd(b.odds)} · ${esc(b.book || '')}</dd>
           <dt>Вероятность модели</dt><dd>${b.p_model != null ? pct(b.p_model) : '—'}${b.fair_odds ? ` · справ. ${odd(b.fair_odds)}` : ''}</dd>
           <dt>Результат</dt><dd><span class="st ${esc(b.status)}">${statusText(b.status)}</span> ${b.status === 'OPEN' ? '' : money(b.profit)}</dd>
-          <dt>Закрытие</dt><dd>${b.closing_odds ? odd(b.closing_odds) + ' · CLV ' + sPct(b.clv_price) : esc(b.closing_note || '—')}</dd>
+          <dt>Закрытие</dt><dd>${b.closing_odds ? odd(b.closing_odds) + ' · CLV ' + sPct(b.clv_price) + (/^Марафон/.test(b.closing_note || '') ? ' · ' + esc(b.closing_note) : '') : esc(b.closing_note || '—')}</dd>
         </dl>
         ${o ? `<div class="sec-h"><h2>Коэффициенты · осн. время</h2><span>${esc(o.src)}</span></div>${o.html}` : ''}
         ${b.note ? `<div class="foot">${esc(b.note)}</div>` : ''}
