@@ -7,947 +7,651 @@
 <script async src="https://telegram.org/js/telegram-web-app.js" onload="window.dispatchEvent(new Event('tg-ready'))"></script>
 <title>Линия НХЛ</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#101f3a">
 <style>
-/* Макет: приложение «табло» — шапка с тремя игровыми днями, лента карточек матчей (на широком экране — две колонки),
-   нижняя навигация из четырёх разделов; детали матча и ставки открываются листом поверх списка. Тёмная тема — основная. */
-:root {
-  --bg: #0B1220; --surface: #131C2C; --surface-2: #1B2639; --line: #26344B;
-  --text: #E8EEF5; --muted: #8E9DB2; --accent: #6FA8FF; --accent-soft: #1A2B47; --brand: #FF5A6E;
-  --pos: #3FC98A; --pos-soft: #12301F; --neg: #FF6B6B; --neg-soft: #3A1A1F; --warn: #F0B44C;
-  --f-display: 'Oswald', 'Arial Narrow', 'Roboto Condensed', sans-serif;
-  --f-body: 'IBM Plex Sans', 'Segoe UI', Roboto, sans-serif;
-  --f-num: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  --nav-h: 62px; --r: 14px;
-  color-scheme: dark;
+:root{
+  --bg:#f1f4f9;--page:#fff;--soft:#f3f6fb;--ink:#13213a;--muted:#53647e;--line:#dce3ee;
+  --blue:#1e5ed8;--pale:#eaf1ff;--success:#096642;--mint:#dff7ed;--warn:#86430c;--cream:#fff3e1;
+  --head:#101f3a;--cap:780px;--focus:#2e8aff;--curve:17px;
+  color-scheme:light;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  font-size:16px;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%;
 }
-@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
-  --bg: #EEF2F6; --surface: #FFFFFF; --surface-2: #F3F6FA; --line: #DCE3EB;
-  --text: #0E1A2B; --muted: #5B6B7E; --accent: #1E5BC6; --accent-soft: #DCE7F8; --brand: #C8102E;
-  --pos: #1F8A55; --pos-soft: #DDF3E7; --neg: #C62D2D; --neg-soft: #FBE3E3; --warn: #9A6200; color-scheme: light } }
-:root[data-theme="light"] {
-  --bg: #EEF2F6; --surface: #FFFFFF; --surface-2: #F3F6FA; --line: #DCE3EB;
-  --text: #0E1A2B; --muted: #5B6B7E; --accent: #1E5BC6; --accent-soft: #DCE7F8; --brand: #C8102E;
-  --pos: #1F8A55; --pos-soft: #DDF3E7; --neg: #C62D2D; --neg-soft: #FBE3E3; --warn: #9A6200; color-scheme: light }
-* { box-sizing: border-box }
-body { background: var(--bg); color: var(--text); font: 15px/1.45 var(--f-body); -webkit-tap-highlight-color: transparent }
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface) }
-button { font: inherit; color: inherit }
-.wrap { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
-.num { font-family: var(--f-num); font-variant-numeric: tabular-nums }
-
-/* шапка */
-header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line) }
-header.top .wrap { padding-block: 10px; display: grid; gap: 10px }
-.brand { display: flex; align-items: center; justify-content: space-between; gap: 12px }
-.brand h1 { margin: 0; font: 600 22px/1 var(--f-display); letter-spacing: .03em; text-transform: uppercase }
-.brand h1 span { color: var(--brand) }
-.brand small { color: var(--muted); font-size: 12px; text-align: right }
-.days { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 6px; align-items: stretch; width: 100%; max-width: 560px; justify-self: center }
-.day { border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 6px 4px; cursor: pointer; display: grid; justify-items: center; gap: 1px; min-height: 48px; color: var(--muted) }
-.day b { font: 600 15px/1.1 var(--f-display); letter-spacing: .04em; text-transform: uppercase; color: var(--text) }
-.day small { font-size: 11px }
-.day.cur { background: var(--accent); border-color: var(--accent); color: var(--bg) }
-.day.cur b { color: var(--bg); font-size: 17px }
-.day:disabled { opacity: .35; cursor: default }
-.day .arr { font-size: 12px }
-.today-link { justify-self: center; border: 0; background: none; color: var(--accent); font-size: 12px; cursor: pointer; padding: 0 }
-
-main .wrap { padding-block: 14px calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 24px); display: grid; gap: 14px }
-.sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap }
-.sec-h h2 { margin: 0; font: 600 13px var(--f-body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted) }
-.sec-h span { font-size: 12px; color: var(--muted) }
-.sec-h .pill { white-space: normal; max-width: 100%; border-radius: 8px; line-height: 1.3 } /* длинная отметка «недостаточно данных» переносится на узком экране */
-
-/* карточка матча */
-.games { display: grid; gap: 10px; grid-template-columns: 1fr }
-@media (min-width: 900px) { .games { grid-template-columns: 1fr 1fr } }
-.gcard { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; display: grid }
-.gmain { display: grid; gap: 10px; padding: 12px 14px; cursor: pointer; text-align: left; border: 0; background: none; width: 100% }
-.gtop { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--muted) }
-.gtop .when { font: 500 13px var(--f-num); color: var(--text) }
-.tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end }
-.tag { font: 600 10.5px var(--f-body); letter-spacing: .06em; text-transform: uppercase; border-radius: 6px; padding: 2px 7px; background: var(--surface-2); color: var(--muted) }
-.tag.bet { background: var(--pos); color: var(--bg) }
-.tag.old { background: var(--surface-2); color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1.5px }
-.tag.live { background: var(--brand); color: #fff }
-.tag.fin { background: var(--surface-2); color: var(--text) }
-.tag.wait { background: var(--surface-2); color: var(--muted) }
-.teams { display: grid; gap: 6px }
-.team { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 10px }
-.logo { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--surface-2); overflow: hidden; flex: none }
-.logo img { width: 28px; height: 28px; object-fit: contain }
-.logo span { font: 600 11px var(--f-display); letter-spacing: .04em; color: var(--muted) }
-.tname { min-width: 0; display: grid }
-.tname b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.tname small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.score { font: 600 20px/1 var(--f-display); min-width: 18px; text-align: right }
-.score.win { color: var(--text) } .score.lose { color: var(--muted) }
-.pfav { font: 500 13px var(--f-num); color: var(--muted) }
-.pfav.fav { color: var(--accent) }
-.odds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px }
-.odd { background: var(--surface-2); border-radius: 10px; padding: 6px 4px; display: grid; justify-items: center; gap: 0; border: 1px solid transparent }
-.odd small { font-size: 11px; color: var(--muted); letter-spacing: .04em }
-.odd b { font: 500 16px/1.25 var(--f-num); font-variant-numeric: tabular-nums }
-.odd.val { border-color: var(--pos); background: var(--pos-soft) }
-.odd.val b { color: var(--pos) }
-.odd.fair b { color: var(--muted) }
-.gfoot { display: flex; justify-content: space-between; gap: 2px 8px; font-size: 11.5px; color: var(--muted); flex-wrap: wrap }
-.more { border: 0; border-top: 1px solid var(--line); background: none; padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12.5px; cursor: pointer; width: 100% }
-.more[aria-expanded="true"] .chev { transform: rotate(180deg) }
-.chev { transition: transform .15s }
-.extra { border-top: 1px solid var(--line); padding: 10px 14px 12px; display: grid; gap: 10px; font-size: 13px }
-.cmp { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px 10px; align-items: center }
-.cmp .l { text-align: right } .cmp .m { color: var(--muted); font-size: 11.5px; text-align: center; text-transform: uppercase; letter-spacing: .05em; max-width: 68px; line-height: 1.2 }
-/* значения не выходят за колонку: длинные названия переносятся, квадратики формы — на вторую строку на узком экране */
-.cmp > span { min-width: 0; overflow-wrap: anywhere; hyphens: auto }
-.form { display: inline-flex; gap: 3px; flex-wrap: wrap; max-width: 100%; vertical-align: middle }
-.cmp .l .form { justify-content: flex-end }
-.fr { width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; font: 600 10px var(--f-body); color: var(--bg) }
-.fr.W { background: var(--pos) } .fr.L { background: var(--neg) } .fr.OTL { background: var(--warn) }
-.gk { font-size: 12px; color: var(--muted) }
-.dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 5px; background: var(--warn); vertical-align: 1px }
-.dot.ok { background: var(--pos) }
-
-/* показатели и графики */
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px } /* столько колонок, сколько помещается: плитки не вылезают и в узкой карточке аналитики на компьютере */
-.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 2px; min-width: 0 }
-.kpi small { color: var(--muted); font-size: 11.5px }
-.kpi b { font: 500 20px/1.2 var(--f-num); font-variant-numeric: tabular-nums; white-space: nowrap }
-/* на телефоне плитки по две в ряд: «23 из 109», «+116,3%» не помещались в треть ширины */
-@media (max-width: 440px) { .kpi b { font-size: clamp(17px, 5vw, 20px) } }
-.kpi b.pos { color: var(--pos) } .kpi b.neg { color: var(--neg) }
-.seg { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; overflow-x: auto; scrollbar-width: none }
-.seg button { flex: 1 0 auto; border: 0; border-radius: 8px; background: none; padding: 7px 10px; font-size: 13px; color: var(--muted); cursor: pointer; white-space: nowrap }
-.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600 }
-.charts { display: grid; gap: 10px; grid-template-columns: 1fr }
-@media (min-width: 900px) { .charts { grid-template-columns: 1fr 1fr } }
-.chart { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 12px 8px; display: grid; gap: 6px; position: relative; min-width: 0 }
-.chart h3 { margin: 0; font: 600 12px var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; gap: 8px }
-.chart h3 b { font: 500 14px var(--f-num); color: var(--text); letter-spacing: 0; text-transform: none }
-.chart svg { width: 100%; height: auto; display: block; overflow: visible; touch-action: pan-y }
-.chart .ax { fill: var(--muted); font: 500 10px var(--f-num) }
-.chart .grid { stroke: var(--line); stroke-width: 1 }
-.chart .zero { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3 }
-.chart .ln { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round }
-.chart .ar { fill: var(--accent); opacity: .12 }
-.chart .pt { fill: var(--surface); stroke: var(--accent); stroke-width: 2 }
-.chart .pt.last { fill: var(--accent) }
-.chart .hit { fill: transparent; cursor: pointer }
-.chart .bar { fill: var(--accent) } .chart .bar.neg { fill: var(--neg) } .chart .bar.pos { fill: var(--pos) }
-.chart .diag { stroke: var(--muted); stroke-dasharray: 4 4; stroke-width: 1 }
-.tip { position: absolute; pointer-events: none; background: var(--text); color: var(--bg); border-radius: 8px; padding: 5px 8px; font: 500 12px/1.3 var(--f-num); white-space: nowrap; transform: translate(-50%, -110%); z-index: 3 }
-
-/* ставки */
-.bets { display: grid; gap: 8px; grid-template-columns: 1fr }
-@media (min-width: 900px) { .bets { grid-template-columns: 1fr 1fr } }
-.bcard { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; display: grid; gap: 6px; cursor: pointer; text-align: left; width: 100% }
-.bhead { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start }
-.bhead b { font-weight: 600; min-width: 0 }
-.bsel { font-size: 13.5px }
-.bnums { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted) }
-.bnums span b { font: 500 13px var(--f-num); color: var(--text) }
-.st { display: inline-flex; align-items: center; gap: 5px; font: 600 11px var(--f-body); letter-spacing: .05em; text-transform: uppercase; border-radius: 999px; padding: 3px 8px; white-space: nowrap }
-.st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor }
-.st.WIN, .st.HALF_WIN { background: var(--pos-soft); color: var(--pos) }
-.st.LOSS, .st.HALF_LOSS { background: var(--neg-soft); color: var(--neg) }
-.st.OPEN, .st.PUSH, .st.VOID { background: var(--surface-2); color: var(--muted) }
-.pos { color: var(--pos) } .neg { color: var(--neg) }
-
-/* лист деталей */
-.sheet { display: grid; gap: 12px }
-.back { justify-self: start; display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--accent); font-size: 14px; padding: 4px 0; cursor: pointer; min-height: 34px }
-.hero { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 12px }
-.vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; text-align: center }
-.vs .logo { width: 48px; height: 48px; margin: 0 auto 4px; border-radius: 12px } .vs .logo img { width: 44px; height: 44px }
-.vs .nm { font-weight: 600 } .vs small { display: block; color: var(--muted); font-size: 12px }
-.vs .mid { font: 500 13px var(--f-num); color: var(--muted); max-width: 120px; line-height: 1.3; overflow-wrap: anywhere }
-.vs > div { min-width: 0 }   /* колонки команд не сжимаются меньше логотипа из-за длинной подписи итога посередине */
-.vs .mid b { display: block; font: 600 26px/1.1 var(--f-display); color: var(--text) }
-.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center }
-.facts div { background: var(--surface-2); border-radius: 10px; padding: 8px 4px }
-.facts b { display: block; font: 500 16px var(--f-num) }
-.facts span { font-size: 11.5px; color: var(--muted) }
-.regbar { display: flex; height: 26px; border-radius: 8px; overflow: hidden; font: 500 12px var(--f-num) }
-.regbar div { display: flex; align-items: center; justify-content: center; color: var(--bg); white-space: nowrap; min-width: 0 }
-.regbar .h { background: var(--accent) } .regbar .d { background: var(--muted) } .regbar .a { background: var(--brand) }
-.legend { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted) }
-.tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--hdr, 110px)); background: var(--bg); padding-block: 8px; z-index: 5 }
-.tabs::-webkit-scrollbar, .seg::-webkit-scrollbar { display: none }
-.tab { flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 9px; padding: 7px 12px; font-size: 14px; cursor: pointer; min-height: 36px; color: var(--text) }
-.tab[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent) }
-.group { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden }
-.group h3 { margin: 0; padding: 10px 14px; font: 600 12px var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px }
-.colhead, .row { display: grid; grid-template-columns: minmax(0, 1fr) 64px 58px; gap: 4px 10px; align-items: center }
-.colhead { padding: 6px 14px 0; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em }
-.colhead span:not(:first-child) { text-align: right }
-.row { padding: 10px 14px; border-top: 1px solid var(--line) }
-.colhead + .row { border-top: 0 }
-.row .lab { min-width: 0 } .row .lab small { display: block; color: var(--muted); font-size: 12px }
-.row .n { font: 500 15px var(--f-num); text-align: right; font-variant-numeric: tabular-nums }
-.row .fair { color: var(--brand) }
-.pbar { height: 4px; background: var(--line); border-radius: 2px; margin-top: 6px; overflow: hidden } .pbar i { display: block; height: 100%; background: var(--accent) }
-.books { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px }
-.book { border: 1px dashed var(--line); border-radius: 6px; padding: 2px 7px; color: var(--muted) }
-.book b { font: 500 12px var(--f-num); color: var(--text) } .book.pos b { color: var(--pos) }
-.scores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px 14px }
-.sc { border: 1px solid var(--line); border-radius: 10px; padding: 10px 6px; text-align: center }
-.sc b { display: block; font: 600 22px/1 var(--f-display); letter-spacing: .04em }
-.sc span { display: block; font: 500 13px var(--f-num); margin-top: 4px }
-.sc small { color: var(--brand); font: 500 12px var(--f-num) }
-.sc em { display: block; font: 500 12px var(--f-num); font-style: normal; color: var(--muted); margin-top: 2px } .sc em.pos { color: var(--pos) }
-.sc.draw { background: var(--accent-soft) }
-.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px }
-.kv dt { color: var(--muted) } .kv dd { margin: 0; text-align: right; font-family: var(--f-num) }
-.note, .foot { font-size: 12.5px; color: var(--muted) }
-.note { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 10px; padding: 10px 12px }
-.note.stale { border-left-color: var(--neg) } .note.stale b:first-child { color: var(--neg) }
-.note.cur { border-left-color: var(--pos) }
-.note b { color: var(--text) }
-
-/* состояния */
-.state { background: var(--surface); border: 1px dashed var(--line); border-radius: var(--r); padding: 26px 16px; text-align: center; color: var(--muted); display: grid; gap: 8px; justify-items: center }
-.state b { color: var(--text); font-size: 15px }
-.state .ico { font: 600 28px/1 var(--f-display); color: var(--accent) }
-.retry { border: 1px solid var(--accent); color: var(--accent); background: none; border-radius: 9px; padding: 7px 16px; cursor: pointer }
-.skel { background: linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%); background-size: 200% 100%; border-radius: var(--r); height: 150px; border: 1px solid var(--line) }
-@media (prefers-reduced-motion: no-preference) { .skel { animation: shimmer 1.2s linear infinite } .gcard, .bcard, .day, .tab { transition: border-color .15s, background-color .15s } }
-@keyframes shimmer { to { background-position: -200% 0 } }
-
-/* достоверность (этап 9 аудита): прогноз и решение, время котировок, статусы выборки, интервалы */
-.trust { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px }
-.trust h3, .panelbox h3 { margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font: 600 12px var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted) }
-.ttab { overflow-x: auto }
-.ttab table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 240px }
-/* отметки «недостаточно данных · n … из …» внутри ячейки переносятся, а не наезжают на соседние колонки */
-.ttab td .pill { white-space: normal; border-radius: 8px; max-width: 100%; line-height: 1.3 }
-.ttab th, .ttab td { padding: 7px 8px; border-top: 1px solid var(--line); text-align: right; font-family: var(--f-num); font-variant-numeric: tabular-nums; vertical-align: top }
-.ttab th:first-child, .ttab td:first-child { text-align: left; font-family: var(--f-body) }
-.ttab thead th { border-top: 0; color: var(--muted); font: 600 11px var(--f-body); text-transform: uppercase; letter-spacing: .06em }
-.ttab td small { display: block; color: var(--muted); font: 400 11px var(--f-body); overflow-wrap: anywhere }
-.ttab.fit table { min-width: 0; table-layout: fixed } .ttab.fit td:first-child { width: 42% }
-.ttab tr.final td { font-weight: 600 }
-.qtimes { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px }
-.qt { border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; color: var(--muted) }
-.qt b { font: 500 12px var(--f-num); color: var(--text) }
-.qt.old { border-color: var(--warn) } .qt.old b { color: var(--warn) }
-.qt.po { border-style: dashed }
-.pill { display: inline-flex; align-items: center; gap: 5px; font: 600 10.5px var(--f-body); letter-spacing: .05em; text-transform: uppercase; border-radius: 999px; padding: 3px 8px; white-space: nowrap }
-.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
-.pill.ok { background: var(--pos-soft); color: var(--pos) } .pill.warn { background: var(--surface-2); color: var(--warn) }
-.pill.fail { background: var(--neg-soft); color: var(--neg) } .pill.na { background: var(--surface-2); color: var(--muted) }
-.panelbox { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: grid; gap: 10px; min-width: 0 }
-.ana-grid { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) }
-@media (min-width: 900px) { .ana-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) } }
-main .wrap > * { min-width: 0 }
-.ttab.rev table { min-width: 0; table-layout: fixed } .ttab.rev th:first-child, .ttab.rev td:first-child { width: 34% }
-.ttab.rev td b { font-weight: 600 } .ttab.rev td small.pos { color: var(--pos); font-weight: 600 }
-@media (max-width: 520px) { .ttab.rev .c-blend { display: none } .ttab.rev th:first-child, .ttab.rev td:first-child { width: 38% } .ttab.rev th, .ttab.rev td { padding: 7px 5px } }
-#dayrev { margin-bottom: 10px } #dayrev:empty { display: none }
-.ttab.ci table { min-width: 0; table-layout: fixed } .ttab.ci th:first-child, .ttab.ci td:first-child { width: 44% }
-.ttab.ci td small.nw { white-space: nowrap; font-family: var(--f-num); overflow-wrap: normal } .ttab.ci th:last-child { width: 26% }
-.cibar { display: block; width: 100%; height: 18px }
-.cibar .axis { stroke: var(--line); stroke-width: 1 } .cibar .zero { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2 }
-.cibar .rng { stroke: var(--accent); stroke-width: 3; stroke-linecap: round } .cibar .rng.neg { stroke: var(--neg) } .cibar .rng.pos { stroke: var(--pos) }
-.cibar .pt { fill: var(--surface); stroke: var(--text); stroke-width: 1.5 }
-.hlist { display: grid; gap: 4px; font-size: 12.5px } .hlist div { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 6px; align-items: baseline }
-.hlist i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--pos) } .hlist i.warn { background: var(--warn) } .hlist i.fail { background: var(--neg) }
-.hlist span { min-width: 0; overflow-wrap: anywhere } .hlist b { font-weight: 600 }
-
-/* нижняя навигация */
-nav.bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--surface); border-top: 1px solid var(--line);
-  padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)) }
-nav.bottom .in { max-width: 360px; margin: 0 auto; display: grid; grid-template-columns: repeat(2, 1fr); height: var(--nav-h) }
-nav.bottom button { border: 0; background: none; display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 11px; color: var(--muted); cursor: pointer }
-nav.bottom svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
-nav.bottom button[aria-current="page"] { color: var(--accent); font-weight: 600 }
+:root[data-theme=dark]{
+  --bg:#0c1423;--page:#162237;--soft:#202f47;--ink:#edf3ff;--muted:#a9bad2;--line:#2b3c56;
+  --blue:#91bcff;--pale:#203b64;--success:#70e0ad;--mint:#113e35;--warn:#ffcd94;--cream:#412e20;
+  --head:#101c30;--focus:#78b3ff;color-scheme:dark;
+}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,ul{margin:0}
+body{color:var(--ink);background:var(--bg);line-height:1.38;overflow-wrap:anywhere;padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+button,summary{font:inherit;cursor:pointer;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{padding:0;background:none;border:0}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+svg{display:block;flex:none}
+.wrap{max-width:var(--cap);width:100%;margin:auto;padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
+header{background:var(--head);color:#fff;padding-top:env(safe-area-inset-top);padding-bottom:58px}
+.top,.brand,nav,.tab,.team,.status,.section,.row,.meter-key,.reason,.subrow,.club{display:flex;align-items:center}
+.top,.section,.row,.meter-key,.subrow{justify-content:space-between;gap:10px}
+.top{height:80px}
+.brand{gap:11px}
+h1{font-size:1.45rem;letter-spacing:-.045em;font-weight:720}
+.mark{height:36px;width:36px}
+.control,.nav-arrow{display:grid;place-content:center;height:44px;width:44px;border-radius:13px}
+.control{background:#ffffff0f;color:#e2ecff;border:1px solid #ffffff18}
+.control[aria-busy=true] svg{animation:turn 1.25s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+nav{margin-top:-57px;gap:4px;padding:6px;border:1px solid var(--line);border-radius:19px;background:var(--page);box-shadow:0 3px 7px #142b5010}
+.tab{border-radius:13px;flex:1;flex-direction:column;justify-content:center;gap:2px;min-height:60px;min-width:0}
+.tab span{font-size:.76rem;font-weight:550;color:var(--muted)}
+.tab b{font-size:1rem;letter-spacing:-.025em;white-space:nowrap}
+.tab[aria-current=date]{background:#205edb;color:#fff}
+.tab[aria-current=date] span{color:#eff5ff}
+.nav-arrow{color:var(--muted);flex:none}
+main{padding-top:17px}
+.section{font-size:.85rem;color:var(--muted);font-weight:620;margin:0 3px 9px}
+.section .zone{font-size:.74rem;letter-spacing:.035em}
+.matches{background:var(--page);border:1px solid var(--line);border-radius:var(--curve);box-shadow:0 2px 5px #25385804}
+.gcard+.gcard,.inside,.market,.extra{border-top:1px solid var(--line)}
+.gcard:first-child>summary{border-top-left-radius:var(--curve);border-top-right-radius:var(--curve)}
+.gcard:last-child:not([open])>summary{border-bottom-left-radius:var(--curve);border-bottom-right-radius:var(--curve)}
+.game{display:grid;grid-template-columns:78px 1fr auto 18px;gap:16px;align-items:center;padding:18px 20px;min-height:107px}
+.time{color:var(--ink);font-size:1.1rem;font-weight:700;letter-spacing:-.025em}
+.time small{display:block;color:var(--muted);font-size:.68rem;font-weight:500;letter-spacing:.04em}
+.clubs{display:grid;gap:7px;min-width:0}
+.team{gap:11px;min-width:0;font-weight:650;font-size:1.08rem;letter-spacing:-.023em;line-height:1.18}
+.icon{width:33px;height:33px;display:grid;place-items:center;flex:none;position:relative}
+.icon img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.icon .abbr{white-space:nowrap;font-size:.62rem;letter-spacing:-.035em;border-radius:6px;color:var(--muted);font-weight:700;padding:4px 2px}
+.icon img+.abbr{visibility:hidden}
+.icon img.failed{display:none}
+.icon img.failed+.abbr{visibility:visible}
+.score{margin-left:auto;font-size:1.1rem;min-width:19px;text-align:center}
+.status{padding:7px 12px;border-radius:10px;font-size:.875rem;line-height:1.25;font-weight:650;gap:6px;justify-content:center;text-align:center;letter-spacing:-.01em}
+.pass{background:var(--soft);color:var(--muted)}
+.bet{background:var(--mint);color:var(--success)}
+.waiting{color:var(--blue);background:var(--pale)}
+.final,.closed{font-size:.8rem;color:var(--muted);font-weight:550;min-width:98px}
+.arrow{color:var(--muted);transition:transform .15s}
+details[open]>summary>.arrow{transform:rotate(180deg)}
+.gcard[open]>summary{background:var(--soft)}
+.previous{margin-top:19px}
+.previous>summary{justify-content:flex-start;min-height:35px;margin-bottom:5px;gap:7px}
+.previous .game{min-height:90px;padding-top:13px;padding-bottom:13px}
+.previous .team{font-size:1rem}
+.previous .icon{width:28px;height:28px}
+.previous .time{color:var(--muted);font-size:.96rem}
+.previous .clubs{gap:5px}
+.inside{padding:18px 22px 8px;min-width:0}
+.reason{border-radius:11px;gap:9px;padding:13px 15px;margin-bottom:15px;font-size:.91rem;background:var(--soft)}
+.reason.bet{background:var(--mint)}
+.reason p{flex:1}
+.feature{color:var(--ink);font-size:.97rem;font-weight:660}
+.row{font-size:.91rem;padding:7px 0}
+.row span,.muted,.subrow,.caption{color:var(--muted)}
+.row strong{font-weight:630;text-align:right}
+.caption{font-size:.8rem;line-height:1.46;margin:4px 0 13px}
+.meter-key{font-size:.9rem;font-weight:620;line-height:1.35;padding:6px 0}
+.meter-key span:last-child{text-align:right}
+.meter-key b{font-size:1.13rem}
+.meter{display:flex;gap:3px;height:8px;margin:3px 0 10px}
+.meter span{border-radius:4px;background:#3178e5}
+.meter span+span{background:#97a9c2;flex:1}
+.market,.extra{margin-top:6px}
+.market>summary,.extra>summary{display:flex;justify-content:space-between;gap:9px;align-items:center;font-size:.925rem;font-weight:630;padding:15px 0;min-height:48px}
+.market[open],.extra[open]{padding-bottom:10px}
+.subrow{font-size:.81rem;padding:5px 0}
+.offer{display:grid;grid-template-columns:1fr auto auto;align-items:baseline;gap:11px;padding:5px 0;font-size:.85rem}
+.offer>time{color:var(--muted);font-size:.76rem;text-align:right}
+.offer>strong{font-weight:630}
+.market-row{padding:9px 0}
+.market-row+.market-row{border-top:1px solid var(--line)}
+.market-row .row{padding:2px 0}
+.market-row .row span{color:var(--ink);font-weight:560}
+.club{gap:9px;margin-top:9px}
+.club strong{font-size:.89rem}
+.club span{font-size:.84rem}
+.empty,.warning{text-align:center;padding:32px 14px;background:var(--page);border:1px solid var(--line);border-radius:var(--curve);color:var(--muted);font-size:.92rem}
+.warning{background:var(--cream);color:var(--warn);padding:14px 15px;margin-bottom:13px}
+.retry{color:var(--blue);font-weight:650;padding:9px 13px;min-height:44px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+@media(hover:hover){
+  .game:hover,.tab:not([aria-current]):not(:disabled):hover,.nav-arrow:enabled:hover{background:var(--soft)}
+  .control:hover{background:#ffffff23}
+  .market summary:hover,.extra summary:hover,.previous>summary:hover{color:var(--blue)}
+}
+@media(max-width:599px){
+  .top{height:70px}.brand{gap:9px}.mark{width:32px;height:32px}h1{font-size:1.32rem}
+  nav{gap:2px;padding:5px}.nav-arrow{width:33px}.tab b{font-size:.95rem}.tab span{font-size:.73rem}.tab{min-height:54px}
+  .game{grid-template-columns:47px minmax(0,1fr) auto 14px;gap:9px;padding:15px 12px;min-height:99px}
+  .time{font-size:.94rem}.time small{font-size:.63rem}.team{gap:7px;font-size:.965rem}
+  .icon{width:28px;height:28px}.status{font-size:.78rem;padding:7px 8px;max-width:92px}
+  .status svg{display:none}.final,.closed{font-size:.75rem;min-width:0;padding:3px 0}
+  .previous .game{min-height:84px}.previous .team{font-size:.93rem}
+  .previous .icon{width:24px;height:24px}.previous .time{font-size:.89rem}
+  .score{font-size:.95rem;min-width:12px}.inside{padding:14px 13px 6px}
+  .offer{font-size:.82rem;gap:7px}.offer>time{font-size:.72rem}.row{font-size:.85rem}
+  .reason{padding:11px 12px;font-size:.87rem}.meter-key{font-size:.83rem}.meter-key b{display:block}
+  .market>summary,.extra>summary{font-size:.88rem}
+}
+@media(max-width:378px){
+  .wrap{padding:0 9px}nav{padding:4px}.nav-arrow{width:27px}
+  .game{grid-template-columns:42px minmax(0,1fr) auto 13px;padding:13px 8px;gap:6px}
+  .team,.previous .team{font-size:.84rem;gap:4px}.status{font-size:.71rem;padding:6px;max-width:71px}
+  .icon,.previous .icon{width:22px;height:22px}.time,.previous .time{font-size:.82rem}.final,.closed{padding:0}
+  .tab b{font-size:.85rem}.tab span{font-size:.69rem}.inside{padding:13px 10px 6px}
+  .icon .abbr{font-size:.54rem;padding:3px 0}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
-
-<header class="top" id="hdr">
-  <div class="wrap">
-    <div class="brand"><h1>Линия <span>НХЛ</span></h1><small id="gen"></small></div>
-    <div id="days"></div>
+</head>
+<body>
+<header><div class="wrap top">
+  <div class="brand">
+    <svg viewBox="0 0 40 40" class="mark" aria-hidden="true" fill="none">
+      <rect x="1" y="1" width="38" height="38" rx="12" fill="#246bef"/>
+      <path d="M8 24h7M10 19h5M13 14h4" stroke="#bedaff" stroke-width="2.3" stroke-linecap="round"/>
+      <g transform="rotate(-21 24 20)">
+        <path d="M16 18v6c0 5.5 17 5.5 17 0v-6" fill="#b9ddff"/>
+        <ellipse cx="24.5" cy="17.6" rx="8.5" ry="4.1" stroke="#246bef" stroke-width="1.5" fill="#fff"/>
+      </g>
+    </svg>
+    <h1>Линия НХЛ</h1>
   </div>
-</header>
-<main><div class="wrap" id="view"><div class="skel"></div><div class="skel"></div></div></main>
-<nav class="bottom" aria-label="Разделы"><div class="in" id="nav"></div></nav>
-
+  <button type="button" id="reload" class="control" aria-label="Обновить данные" title="Обновить">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 10a8.3 8.3 0 1 0-.8 6M20 4v6h-6"/>
+    </svg>
+  </button>
+</div></header>
+<div class="wrap">
+  <nav id="calendar" aria-label="Дата матча по Москве"></nav>
+  <main id="view"><p class="empty" role="status">Загружаем матчи…</p></main>
+  <div id="announce" class="sr-only" aria-live="polite"></div>
+</div>
+<noscript>Для просмотра матчей включите JavaScript в браузере.</noscript>
+<script id="decision-rules">
+'use strict';
+// Эти проверки могут только отменить уже рассчитанное решение. Приложение не выбирает новую ставку по цене.
+const Line = (() => {
+  const HOUR = 3600000, MAX_AGE = 3 * HOUR, ZONE = 'Europe/Moscow';
+  const list = v => Array.isArray(v) ? v : [];
+  const num = Number.isFinite;
+  const prob = p => num(p) && p > 0 && p < 1;
+  const price = p => num(p) && p > 1;
+  const books = ['DraftKings','BetMGM','Caesars','BetRivers','FanDuel'];
+  function utc(s) {
+    if (typeof s !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(s)) return NaN;
+    const t = Date.parse(s);
+    return num(t) && new Date(t).toISOString().slice(0,19) === s.slice(0,19) ? t : NaN;
+  }
+  const msk = t => new Date(t + 3 * HOUR).toISOString();
+  const date = t => msk(t).slice(0,10);
+  const fresh = (t, now, limit = MAX_AGE) => num(t) && t <= now && now - t <= limit;
+  const unique = (arr, f) => { const items = list(arr).filter(f); return items.length === 1 ? items[0] : null; };
+  function verifiedGate(a, version, now) {
+    const v = a?.gate_stats;
+    const n = v?.n_version;
+    const cp = Math.min(1200, Math.floor(n/300) * 300);
+    return a?.gate?.proven === true && fresh(utc(a.generated_utc), now, 168*HOUR)
+      && typeof version === 'string' && !!version && v?.model_version === version
+      && Number.isInteger(n) && cp >= 300 && v.checkpoint === cp
+      && num(v.diff_hi) && v.diff_hi < 0 && Number.isInteger(v.paper_n) && v.paper_n >= 300
+      && num(v.paper_lo) && v.paper_lo > 0;
+  }
+  function team(x) { return typeof x === 'string' ? x : x?.abbr || x?.abbrev; }
+  function match(ev,g) {
+    return !!g && String(ev.id) === String(g.id) && team(ev.home) === team(g.home) &&
+      team(ev.away) === team(g.away) && utc(ev.start_utc) === utc(g.start_utc);
+  }
+  function schedule(index,day) {
+    if (index?.time_zone !== ZONE || !Array.isArray(index.dates)) throw Error('calendar');
+    const days = index.dates.filter(x=>x?.date === day);
+    if (!days.length) return null;
+    const item = days[0];
+    const seen = new Set();
+    if (days.length !== 1 || !Array.isArray(item.sched) || item.sched.length !== item.games) throw Error('day');
+    for (const ev of item.sched) {
+      if (!ev || !/^\d{10}$/.test(ev.id) || seen.has(String(ev.id)) || !/^[A-Z]{3}$/.test(ev.home)
+        || !/^[A-Z]{3}$/.test(ev.away) || ev.home === ev.away || !num(utc(ev.start_utc)) ||
+        date(utc(ev.start_utc)) !== day) throw Error('schedule');
+      seen.add(String(ev.id));
+    }
+    return item;
+  }
+  function bind(item,doc,ev) {
+    const g = unique(doc?.games, x=>String(x?.id)===String(ev.id));
+    if (!item?.line || !doc || doc.time_zone !== ZONE || doc.date !== item.date ||
+        doc.generated_utc !== item.generated_utc || !num(utc(doc.generated_utc)) ||
+        !match(ev,g) || g.key !== ev.away+'@'+ev.home || !g.probs) return null;
+    return g;
+  }
+  function quote(g,b) {
+    if (b === 'Марафон') return utc(g?.quotes?.marathon_utc);
+    if (b === 'Fonbet') return utc(g?.quotes?.fonbet_utc);
+    return utc(unique(g?.quotes?.us, q=>q?.book===b)?.updated_utc);
+  }
+  function marketLabel(p,ev) {
+    const side = ['home','away'].includes(p?.selection) ? ev[p.selection] : '';
+    if (p?.market === 'ML' && side && p.line == null) return 'ML '+side;
+    if (!num(p?.line)) return '';
+    if (p.market === 'PL' && side && p.line !== 0) return side+' '+(p.line>0?'+':'')+p.line.toFixed(1);
+    if (!['over','under'].includes(p.selection) || p.line <= 0) return '';
+    const rest = ' '+p.selection+' '+p.line;
+    if (p.market === 'Total') return 'Тотал'+rest;
+    if (['TT_home','TT_away'].includes(p.market)) return 'ИТ '+ev[p.market.slice(3)]+rest;
+    return '';
+  }
+  function pickOK(ev,g,run,now) {
+    const p = g.pick;
+    if (p?.decision !== 'BET' || !g.best_bet || g.best_bet === 'PASS' || g.best_bet !== p.label ||
+        marketLabel(p,ev) !== p.label || !price(p.price) || !prob(p.p) || !num(p.push) || p.push<0 || p.push>=1 ||
+        !num(p.ev) || !num(p.ev_low) || p.ev_low<=0 || p.ev<=0 || p.ev_low>p.ev ||
+        Math.abs((p.p*p.price - 1)*(1-p.push)-p.ev) > .0006*(p.price+Math.abs(p.p*p.price-1))+.0001 ||
+        typeof p.book !== 'string' || !Array.isArray(p.quotes)) return false;
+    const names=p.book.split('/');
+    if (new Set(names).size !== names.length || names.length !== p.quotes.length) return false;
+    if (!names.every(b=>{
+      const q=unique(p.quotes, x=>x?.book===b), t=quote(g,b);
+      return books.includes(b) && q?.odds===p.price && utc(q.updated_utc)===t && t<=run && fresh(t,now)
+        && unique(g.quotes.us, x=>x?.book===b)?.in_market===true;
+    })) return false;
+    if (p.market==='ML') {
+      const side=unique(g.probs.sides, x=>x?.side===p.selection);
+      const line=g.winner?.[p.selection==='home'?0:1];
+      const offer=unique(line?.books,b=>b?.source==='США');
+      const marginal=p.selection==='home'?g.probs.blend_home:1-g.probs.blend_home;
+      if (p.push!==0 || Math.abs(marginal-p.p)>.00101 || side?.decision!=='BET' || side.reasons ||
+          side.book!==p.book || side.price!==p.price || side.ev!==p.ev || offer?.book!==p.book ||
+          offer.odds!==p.price || offer.decision!=='BET' || offer.reasons || offer.ev!==p.ev) return false;
+      for (const name of names) {
+        const raw=list(line.books).filter(b=>b?.source===name);
+        if (raw.length>1 || raw.some(b=>b.odds!==p.price)) return false;
+      }
+    }
+    return true;
+  }
+  // Один снимок может включать несколько запусков. Нужны ID, время и входные данные именно этой игры.
+  function decide({ev,g,item,doc,status,analytics,result,now,offline=false}) {
+    const start = utc(ev?.start_utc);
+    const skip = (reason, kind='pass') => ({kind,reason});
+    if (!num(start) || !num(now)) return skip('Не удалось проверить время начала.');
+    if (result) return skip('Матч завершён. Приём ставок закрыт.','final');
+    if (now >= start) return skip('Время начала прошло. Итоговый счёт ещё не опубликован.','closed');
+    if (offline) return skip('Нет связи с последней публикацией. Обновите данные.');
+    if (!item?.line) return skip('Расчёт на этот игровой день ещё не опубликован.','waiting');
+    if (!g || bind(item,doc,ev)!==g) return skip('Нужен новый расчёт для этого матча и времени начала.');
+    const src = g.line_source, gen = utc(src?.generated_utc);
+    const attempt = utc(status?.attempt_utc), end = utc(status?.finished_utc);
+    const run = utc(String(src?.run_id||'').replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/,'$1-$2-$3T$4:$5:$6Z'));
+    const analyticsTime = utc(analytics?.generated_utc);
+    const inputs = src?.inputs;
+    if (!fresh(gen,now) || !fresh(run,now)) return skip('Расчёт старше трёх часов или время не подтверждено.');
+    if (status?.status!=='ok' || status.time_zone!==ZONE || status.date!==item.date ||
+        !/^\d{8}T\d{6}Z$/.test(src?.run_id) || !list(doc.run_ids).includes(src.run_id) ||
+        !unique(doc.source_runs, s=>s?.run_id===src.run_id && s.generated_utc===src.generated_utc && s.date===src.date)
+        || !(attempt<=run && run<=gen && gen<=utc(doc.generated_utc) && utc(doc.generated_utc)<=end && end<=now)) {
+      return skip('Нет подтверждения успешного расчёта этой игры.');
+    }
+    if (g.verified!==true || src.strict!==true || src.market_weight!==g.probs.market_weight ||
+        !num(src.market_weight) || src.market_weight<0 || src.market_weight>1 ||
+        !prob(g.probs.blend_home) || !prob(g.probs.market_home) || !prob(g.probs.model_home) ||
+        !Number.isInteger(g.probs.books_n) || g.probs.books_n<2 || g.probs.books_n>books.length ||
+        Math.abs(g.probs.blend_home-(g.probs.market_home*src.market_weight+g.probs.model_home*(1-src.market_weight)))>.0011)
+      return skip('Не подтверждены исходные данные или рыночные цены.');
+    const usable = books.filter(b=>unique(g.quotes?.us,q=>q?.book===b)?.in_market===true &&
+        fresh(quote(g,b),now) && quote(g,b)<=run);
+    if (usable.length < g.probs.books_n) return skip('Котировки устарели или не совпали с расчётом.');
+    if (inputs?.xg_teams?.stale!==false || inputs?.xg_goalies?.stale!==false ||
+        !Array.isArray(g.notes) || g.notes.some(x=>!['INFO','WARN'].includes(x?.severity)))
+      return skip('Часть данных устарела или не прошла проверку.');
+    if (!verifiedGate(analytics,src.model_version,now) || !(analyticsTime>=gen && analyticsTime<=end))
+      return skip('Преимущество модели над рынком пока не подтверждено.');
+    if (g.best_bet==='PASS' && !g.pick) return skip('Ни один исход не прошёл все проверки модели.');
+    if (!pickOK(ev,g,run,now)) return skip('Нет однозначного решения с подтверждённой ценой.');
+    return {kind:'bet',pick:g.pick,reason:'Модель подтвердила исход по указанной цене.'};
+  }
+  return {list,num,utc,date,msk,prob,price,unique,fresh,quote,schedule,bind,decide,verifiedGate,marketLabel,match,HOUR,ZONE};
+})();
+</script>
 <script>
 (() => {
   'use strict';
-  // ---------- данные и утилиты ----------
-  const $ = id => document.getElementById(id);
-  const view = $('view'), daysEl = $('days'), navEl = $('nav'), gen = $('gen');
-  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const pct = (p, d = 1) => p == null || isNaN(p) ? '—' : (p * 100).toFixed(d).replace('.', ',') + '%';
-  const sPct = p => p == null || isNaN(p) ? '—' : (p > 0 ? '+' : '') + (p * 100).toFixed(1).replace('.', ',') + '%';
-  const odd = o => o == null || isNaN(o) ? '—' : Number(o).toFixed(2).replace('.', ',');
-  const dec = (v, d = 2) => v == null || isNaN(v) ? '—' : Number(v).toFixed(d).replace('.', ',');
-  const money = v => v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(2).replace('.', ',');
-  const store = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } };
-  const S = { index: [], meta: null, betsDoc: null, days: [], dayCache: {}, date: null, section: 'games', open: null, tab: store.get('nhl-tab') || 'winner', totals: 'весь матч', period: store.get('nhl-period') || 'season', expanded: new Set() };
-  async function getJson(path) { const r = await fetch(path, { cache: 'no-store' }); if (!r.ok) throw new Error(`${path}: ${r.status}`); return r.json(); }
-
-  // Дата и время начала матча — по Москве
-  const moscowDate = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-  const localTime = iso => new Date(iso).toLocaleTimeString('ru-RU', { timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit' });
-  const localDateTime = iso => new Date(iso).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const dayParts = d => { const [y, m, dd] = d.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, dd));
-    return { day: t.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('.', ''), wd: t.toLocaleDateString('ru-RU', { weekday: 'short', timeZone: 'UTC' }) }; };
-  const team = abbr => S.meta?.teams?.[abbr] || null;
-  const tname = (abbr, fallback) => team(abbr)?.name || fallback || abbr;
-  const isDark = () => getComputedStyle(document.documentElement).colorScheme.includes('dark');
-
-  // Все игровые дни — только даты, где есть матчи: дни с рассчитанной линией + дни из расписания НХЛ
-  function buildDays() {
-    S.days = S.index;
+  const {list,num,utc,date,msk,prob,price,unique,fresh,quote,schedule,bind,decide,verifiedGate,match,HOUR} = Line;
+  const view = document.getElementById('view'), nav = document.getElementById('calendar');
+  const reload = document.getElementById('reload'), announce = document.getElementById('announce');
+  const esc = v => String(v ?? '').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+  const number = (v,n=2) => num(v) ? v.toFixed(n).replace('.',',') : '—';
+  const percent = p => num(p) && p>=0 && p<=1 ? number(100*p,1)+'%' : '—';
+  const odds = p => price(p) ? number(p,Math.abs(Math.round(100*p)/100-p)>.00001?3:2) : '—';
+  const time = t => num(t) ? msk(t).slice(11,16) : '—';
+  const stamp = t => num(t) ? msk(t).slice(8,10)+'.'+msk(t).slice(5,7)+' '+time(t) : '—';
+  const shift = (d,n) => new Date(Date.parse(d+'T12:00:00Z') + n*24*HOUR).toISOString().slice(0,10);
+  const months = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+  const names = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+  function title(d,today) {
+    const offset = Math.round((Date.parse(d)-Date.parse(today))/(24*HOUR));
+    return ['Вчера','Сегодня','Завтра'][offset+1] || names[new Date(d+'T00:00:00Z').getUTCDay()];
   }
-  function currentGameDay() {
-    const today = moscowDate(new Date());
-    if (S.days.some(d => d.date === today)) return today;
-    return (S.days.find(d => d.date > today) || S.days[S.days.length - 1] || {}).date || null;
+  const short = d => Number(d.slice(-2))+' '+months[Number(d.slice(5,7))-1];
+  const icon = (d,size=16,style='') => `<svg aria-hidden="true" width="${size}" height="${size}" class="${style}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  const arrow=icon('m6 9 6 6 6-6',16,'arrow');
+  const info=icon('M12 8h.01M12 12v4M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0',18);
+  const tick=icon('m5 12 4 4 10-10',17);
+  const retry=`<button class="retry" type="button" data-retry>Обновить</button>`;
+  const media=window.matchMedia('(prefers-color-scheme: dark)');
+  const S={day:date(Date.now()),today:date(Date.now()),doc:null,meta:null,analytics:null,status:null,index:null,
+    item:null,invalid:false,offline:false,loaded:false,seq:0,timer:0,fetching:false,request:null};
+  const team = code => S.meta?.teams?.[code];
+  const name = code => team(code)?.name || code;
+  function logo(code) {
+    const t=team(code), url=document.documentElement.dataset.theme==='dark'?t?.logo_dark:t?.logo;
+    const safe = typeof url==='string' && /^https:\/\/assets\.nhle\.com\/logos\/nhl\/svg\/[a-zA-Z0-9_-]+\.svg$/.test(url);
+    return `<span class="icon" aria-hidden="true">${safe?`<img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(url)}">`:''}<span class="abbr">${esc(code)}</span></span>`;
   }
-
-  // ---------- компоненты ----------
-  function Logo(abbr, size = '') {
-    const t = team(abbr), src = t ? (isDark() ? t.logo_dark : t.logo) : '';
-    return `<span class="logo ${size}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${esc(abbr)}'}))">` : `<span>${esc(abbr)}</span>`}</span>`;
+  view.addEventListener('error',ev=>{ if(ev.target instanceof HTMLImageElement) ev.target.classList.add('failed'); },true);
+  function theme(){
+    const tg=window.Telegram?.WebApp;
+    const dark=tg?.initData ? tg.colorScheme==='dark' : media.matches;
+    const value=dark?'dark':'light';
+    if(document.documentElement.dataset.theme!==value) {
+      document.documentElement.dataset.theme=value;
+      if(S.loaded) render();
+    }
   }
-  function DateSwitcher() {
-    if (!S.days.length) return '';
-    const i = S.days.findIndex(d => d.date === S.date), cur = currentGameDay();
-    const cell = (d, cls, arrow) => {
-      if (!d) return `<button class="day" type="button" disabled aria-label="Нет игрового дня"><small>—</small></button>`;
-      const p = dayParts(d.date);
-      return `<button class="day ${cls}" type="button" data-date="${d.date}" aria-label="Игровой день ${esc(p.day)}, матчей ${d.games}"${cls ? ' aria-current="date"' : ''}>
-        <small>${arrow === 'l' ? '<span class="arr">←</span> ' : ''}${esc(p.wd)}${arrow === 'r' ? ' <span class="arr">→</span>' : ''}</small><b>${esc(p.day)}</b><small>${d.games} ${plural(d.games, 'матч', 'матча', 'матчей')}</small></button>`;
+  if (media.addEventListener) media.addEventListener('change',theme);
+  else if (media.addListener) media.addListener(theme);
+  theme();
+  let webapp;
+  function telegram(){
+    const tg=window.Telegram?.WebApp;
+    if(!tg||tg===webapp) return;
+    webapp=tg;
+    try { tg.ready(); if (tg.initData) tg.expand(); tg.onEvent?.('themeChanged',theme); } catch {}
+    theme();
+  }
+  window.addEventListener('tg-ready',telegram);
+  telegram();
+  function tabs() {
+    const dates=list(S.index?.dates).map(x=>x?.date).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort();
+    const min=dates[0] && dates[0]<S.today?dates[0]:shift(S.today,-1);
+    const max=dates[dates.length-1]>S.today?dates[dates.length-1]:shift(S.today,1);
+    const target = n => shift(S.day,n);
+    const choice = (n) => {
+      const d=target(n);
+      return `<button type="button" data-day="${d}" class="tab" ${!n?'aria-current="date"':''} ${(d<min||d>max)&&n?'disabled':''}><span>${title(d,S.today)}</span><b>${short(d)}</b></button>`;
     };
-    return `<div class="days" role="group" aria-label="Игровой день">${cell(S.days[i - 1], '', 'l')}${cell(S.days[i], 'cur')}${cell(S.days[i + 1], '', 'r')}</div>
-      ${cur && cur !== S.date ? `<button class="today-link" type="button" data-date="${cur}">Текущий игровой день · ${esc(dayParts(cur).day)}</button>` : ''}`;
+    const side=(n,text,shape)=>{
+      // На границе видимого диапазона кнопка переносит к следующему дню с играми.
+      const candidates=dates.filter(x=>n<0 ? x<S.day : x>S.day);
+      const d=(n<0?candidates[candidates.length-1]:candidates[0]) || target(n);
+      return `<button type="button" data-day="${d}" class="nav-arrow" aria-label="${text}" ${d<min||d>max?'disabled':''}>${icon(shape,19)}</button>`;
+    };
+    const html=side(-1,'Предыдущий игровой день','m15 5-7 7 7 7')+[-1,0,1].map(choice).join('')+side(1,'Следующий игровой день','m9 5 7 7-7 7');
+    if(nav.dataset.key!==html) { nav.innerHTML=html; nav.dataset.key=html; }
   }
-  const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c; };
-
-  // П1 / X / П2 основного времени: цена Марафона (у него вы ставите), иначе Fonbet, иначе справедливый коэффициент модели
-  function pickBook(line) {
-    const bs = line?.books || [];
-    return bs.find(b => /Марафон|Marathon/.test(b.source)) || bs.find(b => b.source === 'Fonbet') || null;
+  const row=(a,b)=>`<div class="row"><span>${esc(a)}</span><strong>${esc(b)}</strong></div>`;
+  const caption=s=>`<p class="caption">${esc(s)}</p>`;
+  const section=(key,heading,body,css='extra')=>body?`<details data-fold="${key}" class="${css}"><summary>${esc(heading)}${arrow}</summary>${body}</details>`:'';
+  function selection(p,ev){
+    const abbr=ev[p.selection];
+    if(p.market==='ML') return 'Победа · '+name(abbr)+' с ОТ';
+    if(p.market==='PL') return 'Фора · '+name(abbr)+' '+(p.line>0?'+':'')+number(p.line,1);
+    const part=p.market==='Total'?'Тотал':'Тотал · '+name(ev[p.market.slice(3)]);
+    return part+(p.selection==='over'?' больше ':' меньше ')+number(p.line,1);
   }
-  function Odds(g) {
-    const rl = g.regulation_lines || [];
-    if (rl.length < 3) return { html: `<div class="odds">${['П1', 'X', 'П2'].map(k => `<div class="odd fair"><small>${k}</small><b>—</b></div>`).join('')}</div>`, src: 'нет линии' };
-    const cells = [['П1', rl[0]], ['X', rl[1]], ['П2', rl[2]]];
-    const srcs = new Set();
-    const html = cells.map(([k, l]) => {
-      const b = pickBook(l); if (b) srcs.add(b.source); else srcs.add('справедливый');
-      const v = b ? b.odds : l.fair, val = b && l.fair && b.odds > l.fair;
-      return `<div class="odd ${b ? (val ? 'val' : '') : 'fair'}" title="${esc(l.label)} · вероятность ${pct(l.p)} · справедливый ${odd(l.fair)}"><small>${k}</small><b>${odd(v)}</b></div>`;
-    }).join('');
-    return { html: `<div class="odds" role="group" aria-label="Исход основного времени">${html}</div>`, src: [...srcs].join(', ') };
+  function quoteRow(b,q,t) {
+    return `<div class="offer"><span>${esc(b)}</span><strong>${odds(q)}</strong><time datetime="${new Date(t).toISOString()}">${stamp(t)}</time></div>`;
   }
-  function TeamRow(abbr, side, g, res) {
-    const t = team(abbr), nm = side === 'home' ? g.home : g.away;
-    const sub = t ? `${t.pts} очк · ${t.conf_rank}-е в конф. · ${t.w}-${t.l}-${t.otl}` : '';
-    let right = '';
-    if (res) { const me = side === 'home' ? res.fin_home : res.fin_away, op = side === 'home' ? res.fin_away : res.fin_home; right = `<span class="score ${me > op ? 'win' : 'lose'}">${me}</span>`; }
-    else if (g.winner) { const p = side === 'home' ? g.winner[0]?.p : 1 - (g.winner[0]?.p ?? 0.5); right = `<span class="pfav ${g.favorite?.abbr === abbr ? 'fav' : ''}" title="Вероятность победы с ОТ и буллитами">${pct(p, 0)}</span>`; }
-    return `<div class="team">${Logo(abbr)}<span class="tname"><b>${esc(nm?.name || tname(abbr))}</b><small>${esc(sub || nm?.full || '')}</small></span>${right}</div>`;
-  }
-  function GameExtra(g, a, h) {
-    const ta = team(a), th = team(h);
-    if (!ta && !th) return `<div class="foot">Статистика команд появится после следующего обновления данных.</div>`;
-    const form = t => t?.last5?.length ? `<span class="form">${t.last5.map(r => `<span class="fr ${r.res}" title="${esc(r.date)} ${r.home ? 'дома' : 'в гостях'} — ${esc(r.opp)} ${r.gf}:${r.ga}${r.ot !== 'REG' ? ' ' + r.ot : ''}">${r.res === 'W' ? 'В' : r.res === 'L' ? 'П' : 'О'}</span>`).join('')}</span>` : '—';
-    const row = (lab, l, r) => `<span class="l">${l}</span><span class="m">${lab}</span><span>${r}</span>`;
-    return `<div class="cmp">
-      ${row('', `<b>${esc(tname(h))}</b>`, `<b>${esc(tname(a))}</b>`)}
-      ${row('место', th ? `${th.conf_rank}-е ${esc(th.conference === 'Eastern' ? 'Восток' : 'Запад')}` : '—', ta ? `${ta.conf_rank}-е ${esc(ta.conference === 'Eastern' ? 'Восток' : 'Запад')}` : '—')}
-      ${row('очки', th?.pts ?? '—', ta?.pts ?? '—')}
-      ${row('В-П-ОТ', th ? `${th.w}-${th.l}-${th.otl}` : '—', ta ? `${ta.w}-${ta.l}-${ta.otl}` : '—')}
-      ${row('форма', form(th), form(ta))}
-      ${row('10 игр', th?.l10 ?? '—', ta?.l10 ?? '—')}
-      ${row('серия', th?.streak ?? '—', ta?.streak ?? '—')}
-      ${row('дома / в гостях', th?.home ?? '—', ta?.road ?? '—')}
-      ${row('шайбы', th ? `${th.gf}:${th.ga}` : '—', ta ? `${ta.gf}:${ta.ga}` : '—')}
-    </div>
-    ${g.home?.goalie ? `<div class="gk"><span class="dot${g.home.goalie_status === 'Confirmed' ? ' ok' : ''}"></span>${esc(g.home.goalie)} · <span class="dot${g.away.goalie_status === 'Confirmed' ? ' ok' : ''}"></span>${esc(g.away.goalie)} <span>(зелёная точка — вратарь подтверждён)</span></div>` : ''}`;
-  }
-  function GameCard(g, i) {
-    const res = S.meta?.results?.[g.id], start = g.start_utc;
-    const state = gameStatus(g, res).tag;
-    const bet = g.best_bet && g.best_bet !== 'PASS' ? (actionable(g) ? `<span class="tag bet" title="Рекомендация модели">BET</span>` : `<span class="tag old" title="Линия не текущая или матч начался: решение не действует">BET · не действует</span>`) : '';
-    const fav = g.favorite ? `<span class="tag" title="Прогноз: вероятнее победит">Прогноз ${esc(tname(g.favorite.abbr, g.favorite.name))} ${pct(g.favorite.p, 0)}</span>` : '';
-    const o = g.regulation_lines ? Odds(g) : null;
-    const open = S.expanded.has(g.key);
-    const source = g.line_source;
-    const sourceAge = source?.generated_utc ? (nowMs() - new Date(source.generated_utc).getTime()) / 3600e3 : null;
-    const sourceStale = sourceAge != null && sourceAge > LINE_MAX_AGE_H;
-    return `<article class="gcard">
-      <button class="gmain" type="button" data-game="${i}" aria-label="${esc(g.home?.name)} — ${esc(g.away?.name)}, линия матча">
-        <div class="gtop"><span class="when">${esc(localTime(start))}</span><span class="tags">${state}${bet}${fav}</span></div>
-        <div class="teams">${TeamRow(g.home.abbr, 'home', g, res)}${TeamRow(g.away.abbr, 'away', g, res)}</div>
-        ${o ? o.html : `<div class="odds">${['П1', 'X', 'П2'].map(k => `<div class="odd fair"><small>${k}</small><b>—</b></div>`).join('')}</div>`}
-        <div class="gfoot"><span>${o ? `Осн. время · ${esc(o.src)}${(() => { const t = /Марафон/.test(o.src) ? g.quotes?.marathon_utc : /Fonbet/.test(o.src) ? g.quotes?.fonbet_utc : null; const old = !/Марафон/.test(o.src) && /Fonbet/.test(o.src) && (source?.inputs?.fonbet?.stale ?? S.inputs?.fonbet?.stale); return t ? ' · ' + esc(hm(t)) + (old ? ' · устарела' : '') : ''; })()}` : 'Линия ещё не рассчитана'}</span>${res ? `<span>итог: ${res.end === 'REG' ? 'основное время' : `${res.end === 'OT' ? 'овертайм' : 'буллиты'} · 60 мин ${res.reg_home}:${res.reg_away}`}</span>` : ''}</div>
-      </button>
-      ${source ? `<div class="note${sourceStale ? ' stale' : ''}" data-forecast-source="${esc(source.run_id || '')}"><b>Прогноз этой игры:</b> расчёт ${esc(hm(source.generated_utc))}${sourceStale ? ` · устарел (${esc(ageTxt(source.generated_utc))})` : ''}.</div>${InputsNote(source.inputs)}` : ''}
-      <button class="more" type="button" data-more="${esc(g.key)}" aria-expanded="${open}"><span>Форма и статистика команд</span><span class="chev">▾</span></button>
-      ${open ? `<div class="extra">${GameExtra(g, g.away.abbr, g.home.abbr)}</div>` : ''}
-    </article>`;
-  }
-  // ---------- достоверность (этап 9 аудита) ----------
-  const ageTxt = iso => { if (!iso) return '—'; const m = (Date.now() - new Date(iso).getTime()) / 60000; return m < 60 ? `${Math.max(0, Math.round(m))} мин` : m < 2880 ? `${Math.round(m / 60)} ч` : `${Math.round(m / 1440)} дн`; };
-  const hm = iso => iso ? new Date(iso).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
-  // ---------- итог матча: результаты публикуются вечерним расчётом (data/meta.json, results.csv) ----------
-  // end: REG — основное время, OT — овертайм, SO — буллиты. Счёт — хозяева:гости (как порядок команд на карточке).
-  const END_TXT = { REG: 'в основное время', OT: 'в овертайме', SO: 'по буллитам' };
-  const endWord = e => e === 'OT' ? 'ОТ ' : e === 'SO' ? 'буллиты ' : '';
-  const GAME_LEN_H = 4;   // после этого срока без результата матч считается завершённым, счёт ожидается
-  function gameStatus(g, res) {
-    const st = new Date(g.start_utc).getTime(), now = nowMs();
-    if (res) return { kind: 'fin', tag: `<span class="tag fin" title="Матч завершён ${END_TXT[res.end] || ''}">Завершён · ${endWord(res.end)}${res.fin_home}:${res.fin_away}</span>` };
-    if (now > st && now - st < GAME_LEN_H * 3600e3) return { kind: 'live', tag: `<span class="tag live">Идёт</span>` };
-    if (now >= st + GAME_LEN_H * 3600e3) return { kind: 'wait', tag: `<span class="tag wait" title="Счёт появится после вечернего расчёта линии">Завершён · счёт ожидается</span>` };
-    return { kind: 'sched', tag: '' };
-  }
-  // подпись под счётом в шапке матча: «завершён в овертайме · 60 мин 2:2»
-  const finLine = res => `завершён ${END_TXT[res.end] || ''}${res.end !== 'REG' ? ` · 60 мин ${res.reg_home}:${res.reg_away}` : ''}`;
-  // ---------- статус линии (audit/bet_gate_final_202611/STALE_LINE_PROTECTION.md) ----------
-  // Текущая — расчёт не старше LINE_MAX_AGE_H ч и после него не было неудачного расчёта этого дня (data/run_status.json);
-  // последняя успешная (STALE) — старше или после неё расчёт не удался; архивная — все матчи дня начались.
-  // Решение BET действует только в текущей линии и только до начала матча; в остальных случаях показывается «BET · не действует».
-  const LINE_MAX_AGE_H = 3;
-  const nowMs = () => S.asOf ?? Date.now();
-  const ageH = h => h < 1 ? `${Math.max(0, Math.round(h * 60))} мин` : h < 48 ? `${(Math.round(h * 10) / 10).toString().replace('.', ',')} ч` : `${Math.round(h / 24)} дн`;
-  function lineState(day) {
-    if (!day?.generated_utc) return { kind: 'none' };
-    const gen = new Date(day.generated_utc).getTime(), age = (nowMs() - gen) / 3600e3;
-    const starts = (day.games || []).map(g => new Date(g.start_utc).getTime()).filter(x => !isNaN(x));
-    const rs = S.runStatus;
-    if (starts.length && nowMs() >= Math.max(...starts)) return { kind: 'archive', gen, age, reason: 'все матчи дня начались' };
-    if (rs && (rs.time_zone === 'Europe/Moscow' ? rs.date === day.date : day.source_dates?.includes(rs.date)) && rs.status === 'fail' && new Date(rs.attempt_utc).getTime() > gen)
-      return { kind: 'stale', gen, age, reason: `расчёт ${hm(rs.attempt_utc)} не выполнен${rs.step ? ' (шаг ' + rs.step + ')' : ''}${rs.reason ? ': ' + rs.reason : ''}` };
-    if (age > LINE_MAX_AGE_H) return { kind: 'stale', gen, age, reason: `нового расчёта нет дольше ${LINE_MAX_AGE_H} ч` };
-    return { kind: 'current', gen, age };
-  }
-  const actionable = g => S.line?.kind === 'current' && nowMs() < new Date(g.start_utc).getTime() && (!g.line_source?.generated_utc || (nowMs() - new Date(g.line_source.generated_utc).getTime()) / 3600e3 <= LINE_MAX_AGE_H);
-  const decTxt = (d, act) => d === 'BET' && !act ? 'BET · не действует' : (d || '—');
-  function InputsNote(inp) {
-    if (!inp) return '';
-    const parts = [];
-    const t = inp.xg_teams, gk = inp.xg_goalies, fb = inp.fonbet;
-    if (t?.stale) parts.push(`xG команд — ${esc(t.source || 'MoneyPuck')}${t.fetched_utc ? ' от ' + esc(hm(t.fetched_utc)) : ''}${t.manual ? ' (файл загружен вручную)' : ''}`);
-    if (gk?.stale) parts.push(`xG вратарей (${esc(gk.source || 'собственный')}) устарел`);
-    if (fb?.stale) parts.push(`линия Fonbet ${fb.fetched_utc ? 'от ' + esc(hm(fb.fetched_utc)) + ' ' : ''}устарела — ставки по её ценам не рассматриваются (PASS)`);
-    const xgOld = t?.stale || gk?.stale;
-    return parts.length ? `<div class="note${xgOld ? ' stale' : ''}" data-inputs="stale"><b>Входные данные устарели.</b> ${parts.join('; ')}.${xgOld ? ' По правилу проверки качества решения дня — PASS.' : ''}</div>` : '';
-  }
-  function LineBanner(st) {
-    if (!st || st.kind === 'none') return '';
-    const when = hm(new Date(st.gen).toISOString()), age = ageH(st.age);
-    if (st.kind === 'current') return `<div class="note cur" data-line="current"><b>Текущая линия.</b> Расчёт ${esc(when)}, ${esc(age)} назад. Коэффициенты меняются: перед ставкой сверьте цену у букмекера.</div>`;
-    const title = st.kind === 'archive' ? 'Архивная линия' : 'Последняя успешная линия · STALE';
-    return `<div class="note stale" data-line="${st.kind}"><b>${title}.</b> Расчёт ${esc(when)}, возраст данных ${esc(age)}. Причина: ${esc(st.reason)}. <b>Решения BET этой линии не действуют</b> — это не текущая рекомендация.</div>`;
-  }
-  // статус выборки: показываем всегда вместе с n
-  const StatusPill = (status, n, req) => status === 'insufficient' ? `<span class="pill na" title="Для вывода нужно не меньше ${req}">недостаточно данных · n ${n} из ${req}</span>` : `<span class="pill ok">n ${n}</span>`;
-  const LevelPill = l => `<span class="pill ${l === 'ok' ? 'ok' : l === 'fail' ? 'fail' : l === 'warn' ? 'warn' : 'na'}">${{ ok: 'норма', warn: 'предупреждение', fail: 'сбой' }[l] || 'нет данных'}</span>`;
-  // полоса 95% интервала вокруг нуля; Span — половина ширины шкалы в единицах значения
-  function CIBar(lo, mean, hi, span, goodSign) {
-    if (lo == null || hi == null) return '';
-    const W = 200, x = v => Math.max(4, Math.min(W - 4, W / 2 + (v / span) * (W / 2 - 6)));
-    const cls = lo > 0 ? (goodSign > 0 ? 'pos' : 'neg') : hi < 0 ? (goodSign < 0 ? 'pos' : 'neg') : '';
-    return `<svg class="cibar" viewBox="0 0 ${W} 18" preserveAspectRatio="none" role="img" aria-label="95% интервал от ${dec(lo, 4)} до ${dec(hi, 4)}"><line class="axis" x1="4" x2="${W - 4}" y1="9" y2="9"/><line class="zero" x1="${W / 2}" x2="${W / 2}" y1="2" y2="16"/><line class="rng ${cls}" x1="${x(lo).toFixed(1)}" x2="${x(hi).toFixed(1)}" y1="9" y2="9"/><circle class="pt" cx="${x(mean).toFixed(1)}" cy="9" r="3"/></svg>`;
-  }
-  // время котировок по источникам: устаревшей считается котировка старше 24 ч до начала матча
-  function QuoteTimes(g) {
-    const q = g.quotes; if (!q) return '';
-    const st = new Date(g.start_utc).getTime(), old = iso => iso && (st - new Date(iso).getTime()) > 24 * 3600e3;
-    const chips = (q.us || []).map(u => `<span class="qt${old(u.updated_utc) ? ' old' : ''}${u.in_market ? '' : ' po'}" title="${u.in_market ? 'входит в рыночную вероятность' : 'только цена — в рыночную вероятность не входит'}">${esc(u.book)} <b>${esc(hm(u.updated_utc))}</b></span>`);
-    if (q.marathon_utc) chips.push(`<span class="qt po" title="только цена">Марафон <b>${esc(hm(q.marathon_utc))}</b></span>`);
-    if (q.fonbet_utc) chips.push(`<span class="qt po${S.inputs?.fonbet?.stale ? ' old' : ''}" title="только цена${S.inputs?.fonbet?.stale ? ' · линия Fonbet устарела, решения по ней — PASS' : ''}">Fonbet <b>${esc(hm(q.fonbet_utc))}</b>${S.inputs?.fonbet?.stale ? ' · устарела' : ''}</span>`);
-    return chips.length ? `<div class="qtimes" aria-label="Время котировок">${chips.join('')}</div><div class="foot">Время последней котировки до расчёта; у книг США с 12.11 — время загрузки ленты Action Network (в новой ленте нет времени самой котировки). Сплошная рамка — книга входит в рыночную вероятность, пунктир — только цена; жёлтая — котировка не менялась больше 24 ч до начала.</div>` : '';
-  }
-  function TrustBlock(g) {
-    const p = g.probs; if (!p) return '';
-    const side = s => (p.sides || []).find(x => x.side === s) || {};
-    const h = side('home'), a = side('away'), two = v => v == null ? ['—', '—'] : [pct(v), pct(1 - v)];
-    const [mh, ma] = two(p.market_home), [oh, oa] = two(p.model_home), [bh, ba] = two(p.blend_home);
-    const evc = v => v == null ? '' : v > 0 ? 'pos' : 'neg';
-    const why = [h.reasons, a.reasons].filter(Boolean)[0] || '';
-    return `<div class="trust">
-      <h3><span>Прогноз и решение · победа с ОТ</span>${(() => { const isBet = g.best_bet && g.best_bet !== 'PASS', act = actionable(g); return `<span class="tag ${isBet ? (act ? 'bet' : 'old') : ''}">${esc(isBet ? decTxt('BET', act) : 'PASS')}</span>`; })()}</h3>
-      <div class="ttab fit"><table>
-        <thead><tr><th></th><th>П1 · ${esc(g.home.abbr)}</th><th>П2 · ${esc(g.away.abbr)}</th></tr></thead>
-        <tbody>
-          <tr><td>Рынок<small>${p.books_n || '—'} книг США без маржи</small></td><td>${mh}</td><td>${ma}</td></tr>
-          <tr><td>Модель<small>без рынка</small></td><td>${oh}</td><td>${oa}</td></tr>
-          <tr class="final"><td>Итог приложения<small>${Math.round((p.market_weight ?? 0.9) * 100)}% рынок + ${Math.round((1 - (p.market_weight ?? 0.9)) * 100)}% модель</small></td><td>${bh}</td><td>${ba}</td></tr>
-          <tr><td>Лучшая цена<small>книги рынка</small></td><td>${odd(h.price)}<small>${esc(h.book || '').replace(/\//g, ', ')}</small></td><td>${odd(a.price)}<small>${esc(a.book || '').replace(/\//g, ', ')}</small></td></tr>
-          <tr><td>EV<small>по итоговой вероятности</small></td><td class="${evc(h.ev)}">${h.ev == null ? '—' : sPct(h.ev)}</td><td class="${evc(a.ev)}">${a.ev == null ? '—' : sPct(a.ev)}</td></tr>
-          <tr><td>Решение</td><td>${esc(decTxt(h.decision, actionable(g)))}</td><td>${esc(decTxt(a.decision, actionable(g)))}</td></tr>
-        </tbody></table></div>
-      ${S.ana?.gate && !S.ana.gate.proven ? `<div class="foot"><b>BET невозможен:</b> преимущество модели над рынком не доказано на независимых данных — подробности в «Аналитике».</div>` : ''}
-      ${why ? `<details class="foot"><summary>Почему PASS</summary>${esc(why)}</details>` : ''}
-      ${QuoteTimes(g)}
-    </div>`;
-  }
-  function EmptyState(title, text, retry) { return `<div class="state"><span class="ico">НХЛ</span><b>${esc(title)}</b>${text ? `<span>${text}</span>` : ''}${retry ? `<button class="retry" type="button" data-retry="1">Повторить</button>` : ''}</div>`; }
-  const LoadingState = (n = 3) => Array.from({ length: n }, () => '<div class="skel"></div>').join('');
-
-  // ---------- графики (SVG, одна шкала на ось) ----------
-  // pts: [{x: подпись, y: значение, tip: текст}]; kind: 'line' | 'bar'
-  function StatsChart(id, title, headVal, pts, { kind = 'line', fmt = v => v, zero = true, yMin, yMax } = {}) {
-    if (!pts.length) return `<div class="chart"><h3>${esc(title)}</h3>${EmptyState('Недостаточно данных для графика', 'Нужен хотя бы один рассчитанный день.')}</div>`;
-    const W = 320, H = 150, L = 38, R = 10, T = 10, B = 22;
-    let lo = Math.min(...pts.map(p => p.y), zero ? 0 : Infinity), hi = Math.max(...pts.map(p => p.y), zero ? 0 : -Infinity);
-    if (yMin != null) lo = yMin; if (yMax != null) hi = yMax;
-    if (hi === lo) { hi += 1; lo -= 1; }
-    const pad = (hi - lo) * 0.08; if (yMin == null) lo -= pad; if (yMax == null) hi += pad;
-    // у столбцов — отступ в полшага от осей, чтобы крайние столбцы не наезжали на подписи шкалы
-    const n = pts.length, xs = i => kind === 'bar' ? L + (i + 0.5) * (W - L - R) / n : n === 1 ? L + (W - L - R) / 2 : L + i * (W - L - R) / (n - 1), ys = v => T + (hi - v) * (H - T - B) / (hi - lo);
-    const ticks = [lo + (hi - lo) * 0.1, (lo + hi) / 2, hi - (hi - lo) * 0.1];
-    let g = ticks.map(t => `<line class="grid" x1="${L}" x2="${W - R}" y1="${ys(t).toFixed(1)}" y2="${ys(t).toFixed(1)}"/><text class="ax" x="${L - 5}" y="${(ys(t) + 3).toFixed(1)}" text-anchor="end">${esc(fmt(t))}</text>`).join('');
-    if (zero && lo < 0 && hi > 0) g += `<line class="zero" x1="${L}" x2="${W - R}" y1="${ys(0).toFixed(1)}" y2="${ys(0).toFixed(1)}"/>`;
-    // подписи оси X: каждая step-я и последняя; если последняя ближе MINGAP к предыдущей, предыдущая убирается (раньше «5 нояб» и «7 нояб» налезали);
-    // у линии крайние подписи прижаты к краям (text-anchor start/end), иначе крайняя выходила за рамку графика
-    const step = Math.max(1, Math.ceil(n / 5)), MINGAP = 46;
-    const keep = []; for (let i = 0; i < n; i++) if (i % step === 0) keep.push(i);
-    if (keep[keep.length - 1] !== n - 1) { if (xs(n - 1) - xs(keep[keep.length - 1]) < MINGAP && keep.length > 1) keep.pop(); keep.push(n - 1); }
-    const anchor = i => kind === 'bar' || n === 1 ? 'middle' : i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle';
-    const xl = keep.map(i => `<text class="ax" x="${xs(i).toFixed(1)}" y="${H - 6}" text-anchor="${anchor(i)}">${esc(pts[i].x)}</text>`).join('');
-    let marks = '';
-    if (kind === 'bar') {
-      const bw = Math.max(4, Math.min(28, (W - L - R) / n * 0.6)), y0 = ys(Math.max(lo, Math.min(hi, 0)));
-      marks = pts.map((p, i) => `<rect class="bar ${p.y < 0 ? 'neg' : 'pos'}" x="${(xs(i) - bw / 2).toFixed(1)}" y="${Math.min(y0, ys(p.y)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, Math.abs(ys(p.y) - y0)).toFixed(1)}" rx="2"/>`).join('');
-    } else {
-      const d = pts.map((p, i) => `${i ? 'L' : 'M'}${xs(i).toFixed(1)} ${ys(p.y).toFixed(1)}`).join(' ');
-      const base = ys(Math.max(lo, Math.min(hi, 0)));
-      marks = (n > 1 ? `<path class="ar" d="${d} L${xs(n - 1).toFixed(1)} ${base.toFixed(1)} L${xs(0).toFixed(1)} ${base.toFixed(1)} Z"/>` : '') + `<path class="ln" d="${d}"/>`
-        + pts.map((p, i) => `<circle class="pt${i === n - 1 ? ' last' : ''}" cx="${xs(i).toFixed(1)}" cy="${ys(p.y).toFixed(1)}" r="${i === n - 1 ? 4 : 3}"/>`).join('');
-    }
-    const cw = kind === 'bar' || n === 1 ? (W - L - R) / n : (W - L - R) / (n - 1);
-    // невидимые области подсказок — в пределах графика (крайние не выходят за рамку)
-    const hx = i => Math.max(L, xs(i) - cw / 2), hw = i => Math.min(W - R, xs(i) + cw / 2) - hx(i);
-    const hits = pts.map((p, i) => `<rect class="hit" x="${hx(i).toFixed(1)}" y="0" width="${hw(i).toFixed(1)}" height="${H - B}" data-tip="${esc(p.tip ?? `${p.x}: ${fmt(p.y)}`)}" data-cx="${(xs(i) / W).toFixed(4)}" data-cy="${(ys(p.y) / H).toFixed(4)}"/>`).join('');
-    return `<div class="chart" id="${id}"><h3><span>${esc(title)}</span><b>${headVal ?? ''}</b></h3>
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${g}${xl}${marks}${hits}</svg></div>`;
-  }
-  function bindTips() {
-    view.querySelectorAll('.chart svg').forEach(svg => {
-      const box = svg.parentElement;
-      const show = e => {
-        const r = e.target.closest('.hit'); if (!r) return;
-        let tip = box.querySelector('.tip'); if (!tip) { tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip); }
-        const sr = svg.getBoundingClientRect(), br = box.getBoundingClientRect();
-        tip.textContent = r.dataset.tip; tip.style.left = (sr.left - br.left + sr.width * +r.dataset.cx) + 'px'; tip.style.top = (sr.top - br.top + sr.height * +r.dataset.cy) + 'px';
-      };
-      svg.addEventListener('pointerover', show); svg.addEventListener('click', show);
-      svg.addEventListener('pointerleave', () => box.querySelector('.tip')?.remove());
-    });
-  }
-  const StatsCard = (label, value, cls = '') => `<div class="kpi"><small>${esc(label)}</small><b class="${cls}">${value}</b></div>`;
-  function PeriodSwitch() {
-    const opts = [['today', 'Последний день'], ['7', '7 дней'], ['30', '30 дней'], ['season', 'Сезон']];
-    return `<div class="seg" role="group" aria-label="Период">${opts.map(([k, t]) => `<button type="button" data-period="${k}" aria-pressed="${S.period === k}">${t}</button>`).join('')}</div>`;
-  }
-  // период отсчитывается от последнего дня с данными, а не от календарной даты
-  function inPeriod(dates) {
-    if (!dates.length || S.period === 'season') return () => true;
-    const last = dates.slice().sort().pop();
-    if (S.period === 'today') return d => d === last;
-    const n = +S.period, t = new Date(last + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - (n - 1));
-    const from = t.toISOString().slice(0, 10);
-    return d => d >= from && d <= last;
-  }
-
-  // ---------- ставки: подписи рынков ----------
-  function gameTeams(key) { const [a, h] = (key || '@').split('@'); return { a, h }; }
-  function marketLabel(b) {
-    const { a, h } = gameTeams(b.game), side = s => s === 'home' ? tname(h) : s === 'away' ? tname(a) : s;
-    const ln = v => { const x = Number(v); return (x > 0 ? '+' : '') + String(x).replace('.', ','); };
-    switch (b.market) {
-      case 'ML_FULL': return `Победа с ОТ: ${side(b.selection)}`;
-      case '1X2_REG': return b.selection === 'draw' ? 'Ничья в основное время' : `Победа в осн. время: ${side(b.selection)}`;
-      case 'DC_REG': return { '1X': `${tname(h)} или ничья`, X2: `${tname(a)} или ничья`, '12': 'Без ничьей' }[b.selection] || b.selection;
-      case 'HCP_REG': return `Фора ${side(b.selection)} ${ln(b.line)} (осн. время)`;
-      case 'HCP_FULL': return `Фора ${side(b.selection)} ${ln(b.line)}`;
-      case 'TOTAL_REG': case 'TOTAL_FULL': return `Тотал ${b.selection === 'over' ? 'больше' : 'меньше'} ${String(b.line).replace('.', ',')}`;
-      case 'TT_REG': { const [s, ou] = b.selection.split('_'); return `Инд. тотал ${side(s)} ${ou === 'over' ? 'больше' : 'меньше'} ${String(b.line).replace('.', ',')}`; }
-      case 'EXACT_REG': { const [x, y] = b.selection.split(':'); return `Точный счёт ${tname(h)} ${y}:${x} ${tname(a)} (осн. время)`; }
-      case 'COMBO': return b.selection.split(';').map(leg => { const [m, s, l] = leg.split('|'); return m === '1X2_REG' ? (s === 'draw' ? 'ничья' : `победа ${side(s)}`) : m === 'DC_REG' ? `${s}` : m === 'TOTAL_REG' ? `ТБ ${String(l).replace('.', ',')}`.replace('ТБ', s === 'over' ? 'ТБ' : 'ТМ') : leg; }).join(' + ');
-      default: return `${b.market} ${b.selection}`;
-    }
-  }
-  const statusText = s => ({ WIN: 'Выигрыш', LOSS: 'Проигрыш', HALF_WIN: 'Полувыигрыш', HALF_LOSS: 'Полупроигрыш', PUSH: 'Возврат', VOID: 'Возврат', OPEN: 'Ожидание' }[s] || s);
-  function betStats(bets) {
-    const set = bets.filter(b => b.status !== 'OPEN');
-    const stake = set.reduce((s, b) => s + (b.stake || 1), 0), profit = set.reduce((s, b) => s + (b.profit || 0), 0);
-    const won = set.filter(b => /WIN/.test(b.status)).length, lost = set.filter(b => /LOSS/.test(b.status)).length;
-    const clv = bets.filter(b => b.clv_price != null);
-    return { n: bets.length, settled: set.length, won, lost, open: bets.length - set.length, win: won + lost ? won / (won + lost) : null, profit, roi: stake ? profit / stake : null,
-      avgOdds: bets.length ? bets.reduce((s, b) => s + (b.odds || 0), 0) / bets.length : null, clv: clv.length ? clv.reduce((s, b) => s + b.clv_price, 0) / clv.length : null, clvN: clv.length };
-  }
-  function byDaySeries(bets) {
-    const days = [...new Set(bets.filter(b => b.status !== 'OPEN').map(b => b.date))].sort();
-    let cum = 0, st = 0, w = 0, l = 0;
-    return days.map(d => {
-      const day = bets.filter(b => b.date === d && b.status !== 'OPEN');
-      const p = day.reduce((s, b) => s + (b.profit || 0), 0); cum += p; st += day.reduce((s, b) => s + (b.stake || 1), 0);
-      w += day.filter(b => /WIN/.test(b.status)).length; l += day.filter(b => /LOSS/.test(b.status)).length;
-      return { d, x: dayParts(d).day, day: p, cum, roi: st ? cum / st : 0, win: w + l ? w / (w + l) : 0, n: day.length };
-    });
-  }
-  function BetCard(b, i) {
-    const { a, h } = gameTeams(b.game);
-    return `<button class="bcard" type="button" data-bet="${i}">
-      <div class="bhead"><b>${esc(tname(h))} — ${esc(tname(a))}</b><span class="st ${esc(b.status)}">${statusText(b.status)}</span></div>
-      <div class="bsel">${esc(marketLabel(b))}</div>
-      <div class="bnums"><span>Кф <b>${odd(b.odds)}</b></span><span>Вероятн. <b>${b.p_model != null ? pct(b.p_model) : '—'}</b></span>
-        <span>Итог <b class="${(b.profit || 0) > 0 ? 'pos' : (b.profit || 0) < 0 ? 'neg' : ''}">${b.status === 'OPEN' ? '—' : money(b.profit)}</b></span>
-        <span>CLV <b class="${(b.clv_price || 0) > 0 ? 'pos' : (b.clv_price || 0) < 0 ? 'neg' : ''}">${b.clv_price != null ? sPct(b.clv_price) : '—'}</b></span>
-        <span>${esc(dayParts(b.date).day)} · ${esc(b.book || '')}</span></div>
-    </button>`;
-  }
-
-  // ---------- разделы ----------
-  async function loadDay(date) {
-    const d = S.days.find(x => x.date === date);
-    if (!d?.line) return null;
-    return S.dayCache[date] || (S.dayCache[date] = await getJson(`data/msk-${date}.json`));
-  }
-  function schedGames(d) {
-    return (d.sched || []).map(s => ({ id: s.id, key: `${s.away}@${s.home}`, start_utc: s.start_utc, away: { abbr: s.away, name: tname(s.away) }, home: { abbr: s.home, name: tname(s.home) } }));
-  }
-  async function renderGames() {
-    daysEl.innerHTML = DateSwitcher(); setHdr();
-    const d = S.days.find(x => x.date === S.date);
-    if (!d) { view.innerHTML = EmptyState('Нет игровых дней', 'Данные появятся после ближайшего расчёта линии.'); return; }
-    view.innerHTML = LoadingState(3);
-    let day = null;
-    try { day = await loadDay(S.date); }
-    catch (e) { view.innerHTML = EmptyState('Не удалось загрузить данные', esc(e.message), true); return; }
-    if (S.section !== 'games' || S.open) return;
-    const games = day ? day.games : schedGames(d);
-    S.line = lineState(day); S.inputs = day?.inputs || null;
-    gen.textContent = day ? 'расчёт ' + new Date(day.generated_utc).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (S.line.kind === 'stale' ? ' · STALE' : S.line.kind === 'archive' ? ' · архив' : '') : '';
-    if (!games.length) { view.innerHTML = EmptyState('В этот игровой день матчей нет', ''); return; }
-    S.games = games;
-    const bets = games.filter(g => g.best_bet && g.best_bet !== 'PASS').length;
-    view.innerHTML = `
-      <div class="sec-h"><h2>Игры · ${esc(dayParts(S.date).day)}</h2><span>время МСК</span></div>
-      ${!day ? `<div class="note"><b>Предматчевая линия отсутствует.</b> В карточках указаны время начала и известные результаты.</div>` : LineBanner(S.line)}
-      ${InputsNote(day?.inputs)}
-      ${(() => { const c = day?.completeness; if (!c) return ''; const parts = [];
-        if (c.missing?.length) parts.push(`нет в линии: ${esc(c.missing.join(', '))}`);
-        if (c.no_market?.length) parts.push(`без рыночной вероятности: ${esc(c.no_market.join(', '))}`);
-        if (c.no_marathon?.length) parts.push(`без цен Марафона: ${c.no_marathon.length}`);
-        if (c.no_fonbet?.length) parts.push(`без цен Fonbet: ${c.no_fonbet.length}`);
-        return parts.length ? `<div class="note"><b>Линия неполная${c.expected != null ? ` — ${c.present} из ${c.expected} матчей` : ''}.</b> ${parts.join('; ')}.</div>` : ''; })()}
-      <div class="games">${games.map(GameCard).join('')}</div>
-      <div class="foot">П1 / X / П2 — исход основного времени (60 минут), как у Fonbet и Марафона; П1 — хозяева. Цена Марафона, если её нет — Fonbet; серым — справедливый коэффициент модели. Зелёная рамка — цена выше справедливой. ${day ? `Решения модели: ${bets ? bets + ' BET' + (S.line.kind === 'current' ? '' : ' (не действуют: линия не текущая)') : 'все PASS'} — аудит не подтвердил перевес модели над рынком.` : ''} Проценты у команд — вероятность победы с ОТ и буллитами.</div>`;
-  }
-
-  // детали матча — прежние вкладки линии
-  const colhead = `<div class="colhead"><span>Исход</span><span>Вероятн.</span><span>Справ.</span></div>`;
-  function bookChips(books) { return books?.length ? `<div class="books">${books.map(b => `<span class="book ${b.ev > 0 ? 'pos' : ''}" title="${esc(b.source === 'Fanatics' ? 'Только цена: Fanatics не входит в рыночную вероятность. ' : '')}${esc(b.reasons || '')}">${esc(b.source)}${b.book && b.book !== b.source ? ' ' + esc(b.book) : ''} <b>${odd(b.odds)}</b> · EV ${b.ev == null ? '—' : sPct(b.ev)}${b.decision ? ' · ' + esc(decTxt(b.decision, S.actNow)) : ''}</span>`).join('')}</div>` : ''; }
-  function lineRow(l, sub) {
-    const push = l.push > 0.0005 ? ` · возврат ${pct(l.push)}` : '';
-    return `<div class="row"><div class="lab">${esc(l.label)}<small>${esc(sub || l.period)}${push}</small><div class="pbar"><i style="width:${Math.max(0, Math.min(100, (l.p || 0) * 100)).toFixed(1)}%"></i></div></div>
-      <div class="n">${pct(l.p)}</div><div class="n fair">${odd(l.fair)}</div>${bookChips(l.books)}</div>`;
-  }
-  const group = (title, rows, right) => `<section class="group"><h3><span>${esc(title)}</span>${right ? `<span>${esc(right)}</span>` : ''}</h3>${colhead}${rows}</section>`;
-  function panel(g) {
-    const t = S.tab;
-    if (t === 'winner') return group('Победитель · с ОТ и буллитами', g.winner.map(l => lineRow(l, 'весь матч, включая ОТ и буллиты')).join('')) + group('Исход основного времени · 60 минут', g.regulation_lines.map(l => lineRow(l)).join(''), '1X2 и двойной шанс')
-      + `<div class="foot">Рыночная вероятность — DraftKings, FanDuel, BetRivers, BetMGM, Caesars без маржи. Fanatics, Марафон и Fonbet — только цена, в рыночную вероятность не входят. Решение PASS/BET стоит на фишке «США» — лучшей цене книг рынка.</div>`;
-    if (t === 'totals') { const list = S.totals === 'весь матч' ? g.totals : g.totals_reg;
-      return `<div class="seg" role="group" aria-label="Период тотала">${['весь матч', 'основное время'].map(p => `<button type="button" aria-pressed="${p === S.totals}" data-tp="${p}">${p === 'весь матч' ? 'Весь матч (с ОТ)' : 'Основное время'}</button>`).join('')}</div>`
-        + group(`Тотал · ${S.totals}`, list.map(x => lineRow(x.over) + lineRow(x.under)).join(''), S.totals === 'весь матч' ? 'гол победителя ОТ/буллитов засчитан' : 'без ОТ и буллитов'); }
-    if (t === 'tt') return ['home', 'away'].map(s => { const reg = (g.team_totals_reg || []).filter(x => x.side === s), rows = g.team_totals.filter(x => x.side === s);
-      return (reg.length ? group(`Инд. тотал · ${reg[0].team}`, reg.map(x => lineRow(x.over) + lineRow(x.under)).join(''), 'основное время') : '') + group(`Инд. тотал · ${rows[0]?.team || ''}`, rows.map(x => lineRow(x.over) + lineRow(x.under)).join(''), 'весь матч, с ОТ'); }).join('')
-      + `<div class="foot">Fonbet и Марафон принимают инд. тоталы по основному времени, книги США — на весь матч с ОТ.</div>`;
-    if (t === 'exact') return `<section class="group"><h3><span>Точный счёт · основное время</span><span>гости : хозяева</span></h3>
-      <div class="scores">${g.exact.map(s => `<div class="sc${s.away === s.home ? ' draw' : ''}"><b>${s.away}:${s.home}</b><span>${pct(s.p)}</span><small>${odd(s.fair)}</small>${s.mb ? `<em class="${s.mb > s.fair ? 'pos' : ''}">М ${odd(s.mb)}</em>` : ''}</div>`).join('')}</div></section>
-      <div class="foot">Счёт после 60 минут. Красная цифра — справедливый коэффициент, «М» — Марафон (зелёный — выше справедливого).</div>`;
-    if (t === 'combo') { if (!g.combos?.length) return EmptyState('Комбинаций для этого дня нет', 'Линия рассчитана до появления вкладки.');
-      return [...new Set(g.combos.map(c => c.outcome))].map(o => group(o, g.combos.filter(c => c.outcome === o).map(c => lineRow(c.over) + lineRow(c.under)).join(''), 'основное время')).join('')
-        + `<div class="foot">Исход и тотал — по основному времени, как считают Марафон и Fonbet. Вероятность совместная, из матрицы счёта.</div>`; }
-    if (t === 'hcp') return group('Фора · весь матч', g.handicaps.filter(l => l.period === 'весь матч').map(l => lineRow(l, 'с ОТ')).join('')) + group('Фора · основное время (целая)', g.handicaps.filter(l => l.period === 'основное время').map(l => lineRow(l)).join(''), 'возможен возврат');
-    return '';
-  }
-  function GameDetails(g) {
-    const res = S.meta?.results?.[g.id], reg = g.regulation;
-    const tabs = [['winner', 'Победитель'], ['totals', 'Тоталы'], ['tt', 'Инд. тоталы'], ['exact', 'Точный счёт'], ['hcp', 'Форы'], ['combo', 'Комбинации']];
-    const side = (abbr, nm) => `<div>${Logo(abbr)}<div class="nm">${esc(nm?.name || tname(abbr))}</div><small>${nm?.goalie ? `<span class="dot${nm.goalie_status === 'Confirmed' ? ' ok' : ''}"></span>${esc(nm.goalie)}` : ''}</small></div>`;
-    const o = g.regulation_lines ? Odds(g) : null;
-    S.actNow = actionable(g);   // для значков книг в рынках матча (bookChips)
-    return `<div class="sheet">
-      <button class="back" type="button" data-close="1">← Игры ${esc(dayParts(S.date).day)}</button>
-      ${S.line && S.line.kind !== 'current' ? LineBanner(S.line) : !S.actNow && S.line?.kind === 'current' ? `<div class="note stale" data-line="started"><b>Матч начался.</b> Решения BET по нему не действуют.</div>` : ''}
-      <section class="hero">
-        <div class="vs">${side(g.home.abbr, g.home)}<div class="mid">${res ? `<b>${res.fin_home}:${res.fin_away}</b>${esc(finLine(res))}` : gameStatus(g, null).kind === 'wait' ? `<b>${esc(localTime(g.start_utc))}</b>завершён · счёт ожидается` : `<b>${esc(localTime(g.start_utc))}</b>${esc(new Date(g.start_utc).toLocaleDateString('ru-RU', { timeZone: 'Europe/Moscow', day: 'numeric', month: 'short' }))}`}</div>${side(g.away.abbr, g.away)}</div>
-        ${o ? o.html + `<div class="legend"><span>П1 — ${esc(tname(g.home.abbr))}</span><span>${esc(o.src)}</span><span>П2 — ${esc(tname(g.away.abbr))}</span></div>` : ''}
-        ${reg ? `<div class="facts"><div><b>${dec(g.home.xg)}</b><span>ожид. голов ${esc(g.home.abbr)}</span></div><div><b>${dec(g.exp_total)}</b><span>ожид. тотал</span></div><div><b>${dec(g.away.xg)}</b><span>ожид. голов ${esc(g.away.abbr)}</span></div></div>
-        <div class="regbar" role="img" aria-label="Исход основного времени: хозяева ${pct(reg.home)}, ничья ${pct(reg.draw)}, гости ${pct(reg.away)}">${[['h', reg.home, g.home.abbr], ['d', reg.draw, 'X'], ['a', reg.away, g.away.abbr]].map(([c, p, t]) => `<div class="${c}" style="width:${(p * 100).toFixed(1)}%">${p > 0.14 ? esc(t) + ' ' + pct(p, 0) : ''}</div>`).join('')}</div>
-        <div class="legend"><span>хозяева</span><span>вероятность исхода 60 минут</span><span>гости</span></div>` : ''}
-        ${TrustBlock(g)}
-        ${GameExtra(g, g.away.abbr, g.home.abbr)}
-        ${g.notes?.length ? `<details class="foot"><summary>Качество данных · ${g.notes.length}</summary><ul>${g.notes.map(n => `<li>${esc(n.severity)} — ${esc(n.text)}</li>`).join('')}</ul></details>` : ''}
-      </section>
-      ${g.winner ? `<div class="tabs" role="tablist" aria-label="Рынки">${tabs.map(([k, t]) => `<button class="tab" role="tab" type="button" aria-selected="${k === S.tab}" data-tab="${k}">${t}</button>`).join('')}</div>
-      <div class="sheet" id="panel" role="tabpanel">${panel(g)}</div>` : `<div class="note"><b>Линия на этот матч ещё не рассчитана.</b></div>`}
-    </div>`;
-  }
-
-  function renderStats() {
-    const all = S.betsDoc?.bets || [];
-    if (!S.betsDoc) { view.innerHTML = EmptyState('Не удалось загрузить статистику', 'Файл журнала ставок недоступен.', true); return; }
-    const f = inPeriod(all.map(b => b.date)), bets = all.filter(b => f(b.date)), st = betStats(bets), ser = byDaySeries(bets);
-    view.innerHTML = `
-      <div class="sec-h"><h2>Статистика</h2><span>журнал ставок</span></div>
-      ${PeriodSwitch()}
-      <div class="kpis">
-        ${StatsCard('Ставок', st.n)}${StatsCard('Выигрыши', st.won, st.won ? 'pos' : '')}${StatsCard('Проигрыши', st.lost, st.lost ? 'neg' : '')}
-        ${StatsCard('Win rate', pct(st.win, 0))}${StatsCard('Средний кф', odd(st.avgOdds))}${StatsCard('ROI', sPct(st.roi), st.roi > 0 ? 'pos' : st.roi < 0 ? 'neg' : '')}
-      </div>
-      ${!bets.length ? EmptyState('За этот период ставок нет', 'Выберите период шире.') : `<div class="charts">
-        ${StatsChart('ch-profit', 'Прибыль, накопленная', money(st.profit) + ' ед.', ser.map(p => ({ x: p.x, y: p.cum, tip: `${p.x}: ${money(p.cum)} ед.` })), { fmt: v => v.toFixed(1) })}
-        ${StatsChart('ch-roi', 'ROI', sPct(st.roi), ser.map(p => ({ x: p.x, y: p.roi * 100, tip: `${p.x} · ROI: ${sPct(p.roi)}` })), { fmt: v => v.toFixed(0) + '%' })}
-        ${StatsChart('ch-day', 'Результат по дням', '', ser.map(p => ({ x: p.x, y: p.day, tip: `${p.x}: ${money(p.day)} ед. · ставок ${p.n}` })), { kind: 'bar', fmt: v => v.toFixed(1) })}
-        ${StatsChart('ch-win', 'Win rate', pct(st.win, 0), ser.map(p => ({ x: p.x, y: p.win * 100, tip: `${p.x} · Win rate: ${pct(p.win, 0)}` })), { fmt: v => v.toFixed(0) + '%', zero: false, yMin: 0, yMax: 100 })}
-      </div>`}
-      <div class="foot">Считается по вашему журналу ставок (data/bets.csv) после расчёта settle.ps1: ставка 1 единица. CLV по закрытию Марафона — ${st.clvN ? `средний ${sPct(st.clv)} по ${st.clvN} ставкам` : 'пока нет закрытий'}. Период отсчитывается от последнего дня со ставками. ${st.settled < 100 ? 'Ставок меньше 100 — ROI и win rate пока в основном шум.' : ''}</div>`;
-    bindTips();
-  }
-
-  function renderBets() {
-    const all = S.betsDoc?.bets;
-    if (!all) { view.innerHTML = EmptyState('Не удалось загрузить ставки', '', true); return; }
-    const st = betStats(all), list = all.map((b, i) => ({ b, i })).sort((x, y) => y.b.date.localeCompare(x.b.date) || y.b.id.localeCompare(x.b.id));
-    view.innerHTML = `
-      <div class="sec-h"><h2>Ставки</h2><span>${st.open ? `в ожидании ${st.open}` : 'все рассчитаны'}</span></div>
-      <div class="kpis">${StatsCard('Всего', st.n)}${StatsCard('Выиграно', st.won, st.won ? 'pos' : '')}${StatsCard('Проиграно', st.lost, st.lost ? 'neg' : '')}${StatsCard('Win rate', pct(st.win, 0))}${StatsCard('Прибыль', money(st.profit), st.profit > 0 ? 'pos' : st.profit < 0 ? 'neg' : '')}${StatsCard('ROI', sPct(st.roi), st.roi > 0 ? 'pos' : st.roi < 0 ? 'neg' : '')}</div>
-      ${all.length ? `<div class="bets">${list.map(x => BetCard(x.b, x.i)).join('')}</div>` : EmptyState('Ставок пока нет', 'Записанные ставки появятся здесь после обновления.')}
-      <div class="foot">Ставки — из журнала. Вероятность — модель (смесь с рынком) на момент расчёта; CLV — цена ставки относительно последней цены Марафона до начала.</div>`;
-  }
-  async function BetDetails(b) {
-    const { a, h } = gameTeams(b.game), res = S.meta?.results?.[b.game_id];
-    let g = null; try { const day = await loadDay(b.date); g = day?.games.find(x => x.id === b.game_id || x.key === b.game) || null; } catch {}
-    const o = g?.regulation_lines ? Odds(g) : null;
-    return `<div class="sheet">
-      <button class="back" type="button" data-close="1">← Ставки</button>
-      <section class="hero">
-        <div class="vs"><div>${Logo(h)}<div class="nm">${esc(tname(h))}</div><small>хозяева</small></div>
-          <div class="mid">${res ? `<b>${res.fin_home}:${res.fin_away}</b>${esc(finLine(res))}` : `<b>${g ? esc(localTime(g.start_utc)) : '—'}</b>`}</div>
-          <div>${Logo(a)}<div class="nm">${esc(tname(a))}</div><small>гости</small></div></div>
-        <dl class="kv">
-          <dt>Начало</dt><dd>${g ? esc(localDateTime(g.start_utc)) : esc(b.date)}</dd>
-          <dt>Ставка</dt><dd style="font-family:var(--f-body)">${esc(marketLabel(b))}</dd>
-          <dt>Коэффициент</dt><dd>${odd(b.odds)} · ${esc(b.book || '')}</dd>
-          <dt>Вероятность модели</dt><dd>${b.p_model != null ? pct(b.p_model) : '—'}${b.fair_odds ? ` · справ. ${odd(b.fair_odds)}` : ''}</dd>
-          <dt>Результат</dt><dd><span class="st ${esc(b.status)}">${statusText(b.status)}</span> ${b.status === 'OPEN' ? '' : money(b.profit)}</dd>
-          <dt>Закрытие</dt><dd>${b.closing_odds ? odd(b.closing_odds) + ' · CLV ' + sPct(b.clv_price) + (/^Марафон/.test(b.closing_note || '') ? ' · ' + esc(b.closing_note) : '') : esc(b.closing_note || '—')}</dd>
-        </dl>
-        ${o ? `<div class="sec-h"><h2>Коэффициенты · осн. время</h2><span>${esc(o.src)}</span></div>${o.html}` : ''}
-        ${b.note ? `<div class="foot">${esc(b.note)}</div>` : ''}
-      </section>
-      ${GameExtraWrap(g, a, h)}
-    </div>`;
-  }
-  const GameExtraWrap = (g, a, h) => `<section class="hero">${GameExtra(g || { home: {}, away: {} }, a, h)}</section>`;
-
-  // Аналитика: насколько прогнозы приложения совпали с результатами (дни с рассчитанной линией и известным итогом)
-  async function renderAnalytics() {
-    view.innerHTML = LoadingState(2);
-    const rows = [];
-    for (const d of S.days.filter(x => x.line)) {
-      let day; try { day = await loadDay(d.date); } catch { continue; }
-      for (const g of day.games) { const r = S.meta?.results?.[g.id]; if (!r || !g.winner?.length) continue;
-        const ph = g.winner[0].p, y = r.fin_home > r.fin_away ? 1 : 0; rows.push({ date: d.date, ph, y, fav: ph >= 0.5 ? 1 : 0, reg: g.regulation, rh: r.reg_home, ra: r.reg_away }); }
-    }
-    if (S.section !== 'analytics') return;
-    const strict = AnalyticsStrict();
-    const review = `<div id="dayrev">${DayReview()}</div>`;
-    if (!rows.length) { view.innerHTML = `<div class="sec-h"><h2>Аналитика</h2></div>` + review + strict + EmptyState('Недостаточно данных', 'Нужны дни с рассчитанной линией и известными результатами.'); bindDayReview(); return; }
-    const hits = rows.filter(r => r.fav === r.y).length, brier = rows.reduce((s, r) => s + (r.ph - r.y) ** 2, 0) / rows.length;
-    const ll = rows.reduce((s, r) => s - Math.log(Math.min(Math.max(r.y ? r.ph : 1 - r.ph, 1e-9), 1)), 0) / rows.length;
-    const draws = rows.filter(r => r.rh === r.ra).length, pd = rows.reduce((s, r) => s + (r.reg?.draw || 0), 0) / rows.length;
-    const days = [...new Set(rows.map(r => r.date))].sort();
-    const daily = days.map(d => { const g = rows.filter(r => r.date === d); return { x: dayParts(d).day, y: 100 * g.filter(r => r.fav === r.y).length / g.length, tip: `${dayParts(d).day}: угадан победитель ${g.filter(r => r.fav === r.y).length} из ${g.length}` }; });
-    // калибровка: вероятность фаворита по корзинам и фактическая доля его побед
-    const fav = rows.map(r => ({ p: Math.max(r.ph, 1 - r.ph), w: (r.ph >= .5 ? r.y : 1 - r.y) }));
-    const cal = [[.5, .55], [.55, .6], [.6, .65], [.65, 1]].map(([lo, hi]) => { const g = fav.filter(r => r.p >= lo && r.p < hi); return g.length ? { x: `${Math.round(lo * 100)}–${Math.round(Math.min(hi, .99) * 100)}%`, y: 100 * g.filter(r => r.w).length / g.length, n: g.length, p: 100 * g.reduce((s, r) => s + r.p, 0) / g.length } : null; }).filter(Boolean);
-    view.innerHTML = `
-      <div class="sec-h"><h2>Аналитика</h2><span>${S.ana ? 'расчёт ' + esc(hm(S.ana.generated_utc)) : ''}</span></div>
-      ${review}
-      ${strict}
-      <div class="sec-h"><h2>Прогнозы против результатов · описательно</h2>${StatusPill(rows.length < 300 ? 'insufficient' : 'ok', rows.length, 300)}</div>
-      <div class="kpis">${StatsCard('Матчей с итогом', rows.length)}${StatsCard('Угадан победитель', pct(hits / rows.length, 0))}${StatsCard('Brier', brier.toFixed(3).replace('.', ','))}${StatsCard('Log loss', ll.toFixed(3).replace('.', ','))}${StatsCard('Ничьих 60 мин', `${draws} из ${rows.length}`)}${StatsCard('Ничья по модели', pct(pd, 0))}</div>
-      <div class="charts">
-        ${StatsChart('ch-hit', 'Угадан победитель по дням', '', daily, { kind: 'bar', fmt: v => v.toFixed(0) + '%', zero: true, yMin: 0, yMax: 100 })}
-        ${StatsChart('ch-cal', 'Калибровка: фаворит выигрывал', '', cal.map(c => ({ x: c.x, y: c.y, tip: `прогноз ${c.p.toFixed(0)}% → факт ${c.y.toFixed(0)}% · матчей ${c.n}` })), { fmt: v => v.toFixed(0) + '%', zero: false, yMin: 0, yMax: 100 })}
-      </div>
-      <div class="foot">Этот блок — по последнему расчёту каждого дня из приложения, включая расчёты, сделанные близко к началу. Строгая проверка (только прогнозы до начала, один набор матчей) — выше. Brier 0,25 и log loss 0,693 — уровень монетки; рынок НХЛ обычно даёт около 0,24 и 0,67.</div>`;
-    bindTips(); bindDayReview();
-  }
-
-  // Разбор игрового дня по матчам (analytics.json → day_reviews, 15.11.2026): последний расчёт строго до начала против итога.
-  // Описательно: один день — не вывод о качестве модели.
-  function DayReview() {
-    const R = S.ana?.day_reviews || [];
-    if (!R.length) return '';
-    const d = R.find(x => x.date === S.revDay) || R[0];
-    const ll = x => x == null ? '—' : Number(x).toFixed(3).replace('.', ',');
-    const endTxt = e => e === 'OT' ? ' ОТ' : e === 'SO' ? ' Б' : '';
-    const seg = `<div class="seg" role="group" aria-label="Игровой день разбора">${R.map(x => `<button type="button" data-rday="${esc(x.date)}" aria-pressed="${x.date === d.date}">${esc(dayParts(x.date).day)}</button>`).join('')}</div>`;
-    const row = g => { const [aw, hm] = g.game.split('@');
-      const cell = (p, who) => `${pct(p, 0)}${g.closer === who ? '<small class="pos">ближе</small>' : ''}`;
-      return `<tr><td>${esc(aw)} — ${esc(hm)}<small>${esc(localTime(g.start_utc))}${g.minutes_before != null ? ` · прогноз за ${g.minutes_before >= 120 ? Math.round(g.minutes_before / 60) + ' ч' : g.minutes_before + ' мин'}` : ''}${g.decision ? ' · ' + esc(g.decision) : ''}</small></td>
-        <td><b>${esc(g.score || '—')}${endTxt(g.end)}</b><small>победа ${esc(g.winner)}</small></td>
-        <td>${cell(g.win_model, 'модель')}<small>${g.fav_model_hit ? 'угадан' : 'мимо'}</small></td>
-        <td class="c-blend">${pct(g.win_blend, 0)}</td>
-        <td>${cell(g.win_market, 'рынок')}<small>${g.fav_market_hit ? 'угадан' : 'мимо'}</small></td></tr>`; };
-    const better = d.ll_model < d.ll_market ? 'pos' : d.ll_model > d.ll_market ? 'neg' : '';
-    return `<section class="panelbox"><h3><span>Разбор игрового дня · ${esc(dayParts(d.date).day)}</span><span class="pill na">описательно</span></h3>
-      ${seg}
-      <div class="kpis">${StatsCard('Матчей', d.n)}${StatsCard('Фаворит модели', `${d.fav_model_hits} из ${d.n}`)}${StatsCard('Фаворит рынка', `${d.fav_market_hits} из ${d.n}`)}${StatsCard('Log loss модели', ll(d.ll_model), better)}${StatsCard('Log loss рынка', ll(d.ll_market))}${StatsCard('Модель ближе к итогу', `${d.model_closer} из ${d.n}`)}</div>
-      <div class="ttab rev"><table><thead><tr><th>Матч</th><th>Счёт</th><th>Модель</th><th class="c-blend">90/10</th><th>Рынок</th></tr></thead><tbody>${d.games.map(row).join('')}</tbody></table></div>
-      <div class="foot">Проценты — вероятность, которую прогноз дал команде, выигравшей матч (с ОТ и буллитами); выше — лучше. «Модель» — чистая модель, «90/10» — прогноз приложения (на узком экране скрыт), «Рынок» — книги США без маржи в момент расчёта. «Угадан» — фаворит этого прогноза выиграл; «ближе» — у кого меньше log loss по матчу. Прогноз — последний расчёт строго до начала матча. Один день — не вывод: качество модели оценивается на 300 матчах в блоке «Модель против рынка».</div></section>`;
-  }
-  function bindDayReview() {
-    view.querySelectorAll('[data-rday]').forEach(b => b.addEventListener('click', () => { S.revDay = b.dataset.rday; const box = $('dayrev'); if (box) { box.innerHTML = DayReview(); bindDayReview(); } }));
-  }
-
-  // Строгая аналитика из data/analytics.json (export_analytics.ps1): у каждого показателя — n и статус выборки
-  function AnalyticsStrict() {
-    const A = S.ana;
-    if (!A) return `<div class="note"><b>Сводка проверок недоступна.</b> Файл analytics.json появится после следующего расчёта линии.</div>`;
-    const v = A.validation || {}, ll = x => x == null ? '—' : Number(x).toFixed(4).replace('.', ',');
-    const diffRow = d => `<tr><td>${esc(d.label)}<small>${esc(d.verdict)}</small></td><td>${ll(d.mean)}<small class="nw">[${ll(d.lo)}; ${ll(d.hi)}]</small></td><td>${CIBar(d.lo, d.mean, d.hi, 0.04, -1)}</td></tr>`;
-    const val = `<section class="panelbox"><h3><span>Модель против рынка · победа с ОТ</span>${StatusPill(v.status, v.n, v.required_n)}</h3>
-      <div class="ttab"><table><thead><tr><th>Прогноз</th><th>Log loss</th><th>Brier</th></tr></thead><tbody>${(v.variants || []).map(x => `<tr><td>${esc(x.label)}</td><td>${ll(x.log_loss)}</td><td>${ll(x.brier)}</td></tr>`).join('')}</tbody></table></div>
-      <div class="ttab ci"><table><thead><tr><th>Разность log loss</th><th>Среднее · 95% ДИ</th><th></th></tr></thead><tbody>${(v.diffs || []).map(diffRow).join('')}</tbody></table></div>
-      <div class="foot">${v.n} матчей за ${v.days} игровых дней; прогноз — последний расчёт строго до начала матча. Меньше — лучше; разность ниже нуля — первый прогноз лучше второго. Интервал через ноль — разницы не доказано.</div></section>`;
-    const paper = `<section class="panelbox"><h3><span>CLV «бумажных» ставок по модели</span></h3>
-      <div class="ttab ci"><table><thead><tr><th>Правило</th><th>CLV-EV · 95% ДИ</th><th></th></tr></thead><tbody>${(A.paper_bets || []).map(p => `<tr><td>${esc(p.rule)}<small>${StatusPill(p.status, p.n_clv, p.required_n)}</small><small>${esc(p.verdict)} · итог ${money(p.profit)} на ${p.settled}</small></td><td>${p.clv_ev == null ? '—' : sPct(p.clv_ev)}${p.lo == null ? '' : `<small class="nw">[${sPct(p.lo)}; ${sPct(p.hi)}]</small>`}</td><td>${CIBar(p.lo, p.clv_ev, p.hi, 0.1, 1)}</td></tr>`).join('')}</tbody></table></div>
-      <div class="foot">CLV-EV = вероятность закрытия без маржи × цена входа − 1: ожидаемая доходность, если закрытие — честная вероятность. Цена — лучшая из книг США на момент расчёта; база сравнения — ${esc((A.paper_bets || [])[0]?.clv_basis || 'закрытие ESPN')}${(A.paper_bets || []).some(p => p.clv_ev_espn != null) ? ` (против закрытия ESPN, справочно: ${(A.paper_bets || []).map(p => `${esc(p.rule)} ${p.clv_ev_espn == null ? '—' : sPct(p.clv_ev_espn)}`).join('; ')}). Сравнение с закрытием другой книги завышает CLV за счёт выбора лучшей цены` : ''}.</div></section>`;
-    const r = A.real_bets || {};
-    const real = `<section class="panelbox"><h3><span>Журнал реальных ставок</span>${StatusPill(r.status, r.settled, r.required_n)}</h3>
-      <div class="kpis">${StatsCard('Ставок', r.settled)}${StatsCard('Итог', money(r.profit), r.profit > 0 ? 'pos' : r.profit < 0 ? 'neg' : '')}${StatsCard('ROI', sPct(r.roi), r.roi > 0 ? 'pos' : r.roi < 0 ? 'neg' : '')}${StatsCard('Без 2 лучших', money(r.profit_without_top2), r.profit_without_top2 > 0 ? 'pos' : 'neg')}${StatsCard('CLV известен', `${r.clv_known} из ${r.n}`)}${StatsCard('Полных записей', `${r.complete_records ?? 0} из ${r.n}`)}</div>
-      ${r.missing_top?.length ? `<div class="foot">Чаще всего не хватает: ${esc(r.missing_top.join('; '))}. Новые ставки — через add_bet.ps1 с -Reason и -DecisionOdds; старые записи не дополняются догадками.</div>` : ''}
-      <div class="foot">Ставка 1 единица. Последняя запись — ${r.last_bet_day ? esc(dayParts(r.last_bet_day.slice(0, 4) + '-' + r.last_bet_day.slice(4, 6) + '-' + r.last_bet_day.slice(6)).day) : '—'}. Без времени ставки CLV и исполнение не оцениваются.</div></section>`;
-    const s8 = `<section class="panelbox"><h3><span>Этап 8 · скорость реакции рынка</span></h3>
-      <div class="ttab ci"><table><thead><tr><th>Сигнал</th><th>Класс</th><th>n</th><th>CLV-EV</th></tr></thead><tbody>${(A.stage8 || []).map(x => `<tr><td>${esc(x.candidate)}<small>${StatusPill(x.status, x.n, 100)} · test ${x.n_test} · пересмотр ${esc(x.next_review)}</small></td><td>${esc(x.class)}</td><td>${x.n}</td><td>${x.clv == null ? '—' : sPct(x.clv) + `<small class="nw">[${sPct(x.lo)}; ${sPct(x.hi)}]</small>`}</td></tr>`).join('')}</tbody></table></div>
-      <div class="foot">Событие — первый вход на матч. Выборка с 05.11 15:11 МСК. Класс A (доказанный перевес) — от 300 событий и положительной нижней границы на test; до этого решения — PASS.</div></section>`;
-    const h = A.health || {}, checks = h.checks || [], bad = checks.filter(c => c.level !== 'ok');
-    const health = `<section class="panelbox"><h3><span>Источники и сборщики</span>${LevelPill(h.level)}</h3>
-      <div class="hlist">${(bad.length ? bad : checks.slice(0, 3)).map(c => `<div><i class="${c.level}"></i><span><b>${esc(c.check)}</b> — ${esc(c.detail)}</span></div>`).join('')}</div>
-      <details class="foot"><summary>Все проверки · ${checks.length}${bad.length ? ', с замечаниями ' + bad.length : ', замечаний нет'}</summary><div class="hlist">${checks.map(c => `<div><i class="${c.level}"></i><span><b>${esc(c.check)}</b> — ${esc(c.detail)}</span></div>`).join('')}</div></details>
-      <div class="foot">Мониторинг ${esc(hm(h.checked_utc))} (${esc(ageTxt(h.checked_utc))} назад).${h.line_checked_utc ? ' Линия проверена отдельно в ' + esc(hm(h.line_checked_utc)) + '.' : ''} Рынок — ${esc((A.market_books || []).join(', '))}. Только цена — ${esc((A.price_only_books || []).join(', '))}.</div></section>`;
-    // источники: дата самих данных и покрытие отдельно от успешности загрузки (контрольный аудит 11.2026)
-    const srcs = A.sources || [];
-    const srcBox = srcs.length ? `<section class="panelbox" style="grid-column:1 / -1"><h3><span>Источники данных · расчёт ${esc(A.sources_day ? dayParts(A.sources_day).day : '')}</span></h3>
-      <div class="ttab"><table style="min-width:560px"><thead><tr><th>Источник</th><th>Загружено</th><th>Покрытие</th><th>Ошибок, 7 дн.</th></tr></thead><tbody>${srcs.map(s => `<tr><td>${esc(s.source)}<small>${esc(s.use)}</small><small>${esc(s.data_as_of || '')}</small></td><td>${esc(hm(s.last_ok))}<small>${esc(ageTxt(s.last_ok))} назад</small></td><td>${s.total ? `${s.covered} из ${s.total}<small>${pct(s.coverage, 0)}</small>` : '—'}</td><td class="${s.error_rate_7d > 0.2 ? 'neg' : ''}">${s.error_rate_7d == null ? '—' : pct(s.error_rate_7d, 0)}<small>запросов ${s.requests_7d}</small></td></tr>`).join('')}</tbody></table></div>
-      <div class="foot">«Загружено» — последняя успешная загрузка; свежесть самих данных — отдельно: у MoneyPuck и своего xG вратарей сравнивается число сыгранных матчей с таблицей НХЛ, отставание на 2+ матча даёт PASS по матчу.</div></section>` : '';
-    const q = A.quality || {};
-    const qual = `<section class="panelbox"><h3><span>Качество данных последнего расчёта</span>${LevelPill(q.critical ? 'fail' : q.stale || q.warn ? 'warn' : 'ok')}</h3>
-      <div class="kpis">${StatsCard('CRITICAL', q.critical ?? '—', q.critical ? 'neg' : '')}${StatsCard('STALE', q.stale ?? '—')}${StatsCard('WARN', q.warn ?? '—')}</div>
-      ${(q.top || []).length ? `<div class="hlist">${q.top.map(t => `<div><i class="warn"></i><span>${esc(t.what)} — ${t.n}</span></div>`).join('')}</div>` : ''}
-      <div class="foot">CRITICAL и STALE автоматически дают PASS по матчу.</div></section>`;
-    const gt = A.gate;
-    const gate = gt ? `<section class="panelbox" style="grid-column:1 / -1"><h3><span>Правило BET</span>${gt.proven ? '<span class="pill ok">преимущество доказано</span>' : '<span class="pill na">BET невозможен</span>'}</h3>
-      <div>${esc(gt.reason)}.</div>
-      <div class="foot">BET возможен, только если на независимых данных выполнены оба условия: итог приложения значимо лучше рынка по log loss и не меньше ${gt.min_bets} ставок по правилу «${esc(gt.bet_rule)}» с CLV-EV значимо выше нуля. Проверка — только в контрольных точках 300 / 600 / 900 / 1200 матчей текущей версии алгоритма${A.gate_stats ? ` (сейчас ${A.gate_stats.n_version}, следующая точка — ${A.gate_stats.next_checkpoint ?? '—'})` : ''}, с 98,75% интервалом: ежедневная проверка на растущей выборке давала бы ложное «доказано». Пока условия не выполнены, все решения — PASS, даже при положительном EV.</div></section>` : '';
-    return `<div class="ana-grid">${gate}${val}${paper}${real}${s8}${health}${qual}${srcBox}</div>`;
-  }
-
-  // ---------- навигация и маршрутизация ----------
-  const icons = {
-    games: '<svg viewBox="0 0 24 24"><path d="M4 17l9-9 3 3-9 9H4z"/><path d="M14 7l2-2 3 3-2 2"/><circle cx="18.5" cy="18.5" r="2"/></svg>',
-    stats: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
-    bets: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/></svg>',
-    analytics: '<svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>'
-  };
-  // «Статистика» и «Ставки» убраны из навигации по просьбе пользователя (29.10); их код оставлен, ссылки #stats/#bets открывают «Игры»
-  const sections = [['games', 'Игры'], ['analytics', 'Аналитика']];
-  function BottomNavigation() { navEl.innerHTML = sections.map(([k, t]) => `<button type="button" data-sec="${k}"${S.section === k ? ' aria-current="page"' : ''}>${icons[k]}<span>${t}</span></button>`).join(''); }
-  // скрипт Telegram грузится асинхронно (на Pages): страница не ждёт telegram.org и подключает WebApp, когда он появится
-  let tg = null;
-  function initTg() {
-    const w = window.Telegram && window.Telegram.WebApp; if (!w || tg) return; tg = w;
-    try { tg.ready(); tg.expand(); if (tg.colorScheme) document.documentElement.dataset.theme = tg.colorScheme; tg.BackButton?.onClick?.(() => closeSheet()); setBack(!!S.open); } catch {}
-  }
-  window.addEventListener('tg-ready', initTg);
-  function setBack(on) { if (!tg?.BackButton) return; on ? tg.BackButton.show() : tg.BackButton.hide(); }
-  function setHdr() { document.documentElement.style.setProperty('--hdr', $('hdr').offsetHeight + 'px'); }
-  async function render() {
-    BottomNavigation(); daysEl.hidden = S.section !== 'games' || !!S.open; setBack(!!S.open);
-    if (S.section !== 'games') gen.textContent = '';
-    if (S.open) { view.innerHTML = LoadingState(2); const html = await S.open(); if (S.open) view.innerHTML = html; setHdr(); window.scrollTo(0, 0); return; }
-    if (S.section === 'games') return renderGames();
-    if (S.section === 'stats') return renderStats();
-    if (S.section === 'bets') return renderBets();
-    if (S.section === 'analytics') return renderAnalytics();
-  }
-  function go(section) { S.section = section; S.open = null; try { history.replaceState(null, '', '#' + (section === 'games' ? S.date : section)) } catch {} render(); window.scrollTo(0, 0); }
-  function closeSheet() { S.open = null; render(); }
-
-  document.addEventListener('click', e => {
-    const t = e.target.closest('button'); if (!t) return;
-    if (t.dataset.sec) { tg?.HapticFeedback?.selectionChanged(); go(t.dataset.sec); }
-    else if (t.dataset.date) { S.date = t.dataset.date; S.open = null; try { history.replaceState(null, '', '#' + S.date) } catch {} render(); }
-    else if (t.dataset.more) { S.expanded.has(t.dataset.more) ? S.expanded.delete(t.dataset.more) : S.expanded.add(t.dataset.more); renderGames(); }
-    else if (t.dataset.game) { const g = S.games[+t.dataset.game]; S.open = async () => GameDetails(g); S.openGame = g; render(); }
-    else if (t.dataset.bet) { const b = S.betsDoc.bets[+t.dataset.bet]; S.open = () => BetDetails(b); render(); }
-    else if (t.dataset.close) closeSheet();
-    else if (t.dataset.tab) { S.tab = t.dataset.tab; store.set('nhl-tab', S.tab); view.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === S.tab)); $('panel').innerHTML = panel(S.openGame); }
-    else if (t.dataset.tp) { S.totals = t.dataset.tp; $('panel').innerHTML = panel(S.openGame); }
-    else if (t.dataset.period) { S.period = t.dataset.period; store.set('nhl-period', S.period); renderStats(); }
-    else if (t.dataset.retry) init();
-  });
-  window.addEventListener('resize', setHdr);
-
-  async function init() {
-    initTg();
-    view.innerHTML = LoadingState(3);
-    try { S.index = (await getJson('data/moscow-index.json')).dates || []; }
-    catch (e) { view.innerHTML = EmptyState('Не удалось загрузить данные', esc(e.message), true); BottomNavigation(); return; }
-    const [meta, bets, ana, rs] = await Promise.allSettled([getJson('data/meta.json'), getJson('data/bets.json'), getJson('data/analytics.json'), getJson('data/run_status.json')]);
-    S.meta = meta.status === 'fulfilled' ? meta.value : null; S.betsDoc = bets.status === 'fulfilled' ? bets.value : null; S.ana = ana.status === 'fulfilled' ? ana.value : null;
-    const gameDates = new Map(S.index.flatMap(d => d.sched.map(g => [String(g.id), d.date])));
-    for (const b of S.betsDoc?.bets || []) b.date = gameDates.get(String(b.game_id)) || b.date;
-    if (S.ana?.day_reviews) {
-      const reviews = new Map();
-      for (const review of S.ana.day_reviews) for (const g of review.games) {
-        const date = moscowDate(new Date(g.start_utc));
-        if (!reviews.has(date)) reviews.set(date, []);
-        reviews.get(date).push(g);
+  // Непроверенные или неоднозначные архивные цены в приложении не показываются.
+  function offers(g,market,now){
+    const gen=utc(g.line_source?.generated_utc);
+    if (S.offline || g.verified!==true || !fresh(gen,now) || now>=utc(g.start_utc)) return '';
+    const byBook = new Map();
+    for (const v of list(market?.books)){
+      if (!v || typeof v.book!=='string') continue;
+      const isUS=v.source==='США';
+      if (!isUS && v.source!==v.book) continue;
+      for (const b of v.book.split('/')) {
+        const t=quote(g,b);
+        if (!fresh(t,now) || t>gen || !price(v.odds) || (b==='Fonbet' && g.line_source.inputs?.fonbet?.stale!==false)) continue;
+        if (byBook.has(b) && byBook.get(b)?.odds!==v.odds) byBook.set(b,null);
+        else byBook.set(b,{b,odds:v.odds,t});
       }
-      S.ana.day_reviews = [...reviews].sort(([a],[b]) => b.localeCompare(a)).map(([date,games]) => ({
-        date, games, n: games.length,
-        ll_model: games.reduce((sum,g) => sum + g.ll_model, 0) / games.length,
-        ll_market: games.reduce((sum,g) => sum + g.ll_market, 0) / games.length,
-        fav_model_hits: games.filter(g => g.fav_model_hit).length,
-        fav_market_hits: games.filter(g => g.fav_market_hit).length,
-        model_closer: games.filter(g => g.closer === 'модель').length
-      }));
     }
-    S.runStatus = rs.status === 'fulfilled' ? rs.value : null;
-    if (S.runStatus?.time_zone === 'Europe/Moscow' && ['no_games', 'fail'].includes(S.runStatus.status)) {
-      const notice = document.createElement('div');
-      notice.className = 'note';
-      notice.textContent = S.runStatus.date + ' МСК · ' + (S.runStatus.status === 'no_games' ? 'Матчей регулярного сезона нет.' : 'Новая линия не рассчитана.');
-      document.getElementById('view').before(notice);
-    }   // итог последней попытки расчёта (run_day.ps1); нет файла — статус по возрасту линии
-    // проверка сценариев на локальном сервере: ?asof=<ISO> задаёт «сейчас»; на GitHub Pages и claude.ai не действует
-    try { const qa = new URLSearchParams(location.search).get('asof'); if (qa && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) S.asOf = Date.parse(qa); } catch {}
-    buildDays();
-    const h = location.hash.slice(1);
-    if (sections.some(([k]) => k === h)) S.section = h;
-    // ссылка с датой открывает её; иначе — текущий игровой день (ближайший с матчами)
-    S.date = S.days.some(x => x.date === h) ? h : currentGameDay();
-    render();
+    return [...byBook.values()].filter(Boolean).map(x=>quoteRow(x.b,x.odds,x.t)).join('');
   }
-  init();
+  function allMarkets(g,now) {
+    const pairLines=arr=>list(arr).flatMap(x=>[x?.over,x?.under]);
+    const scores=list(g.exact).map(x=>({label:x?.home+' : '+x?.away,p:x?.p,push:0,
+      books:[{source:'Марафон',book:'Марафон',odds:x?.mb}]}));
+    const sets=[
+      ['Победа с ОТ и буллитами',g.winner],
+      ['Исход за 60 минут',g.regulation_lines],
+      ['Тотал с ОТ и буллитами',pairLines(g.totals)],
+      ['Тотал за 60 минут',pairLines(g.totals_reg)],
+      ['Индивидуальные тоталы с ОТ',pairLines(g.team_totals)],
+      ['Индивидуальные тоталы за 60 минут',pairLines(g.team_totals_reg)],
+      ['Форы',g.handicaps],['Точный счёт за 60 минут',scores],['Исход и тотал за 60 минут',pairLines(g.combos)]
+    ];
+    const body = sets.map(([label,rows],i)=>{
+      const html=list(rows).filter(x=>x?.label && num(x.p) && x.p>=0 && x.p<=1).map(x=>
+        `<div class="market-row">${row(x.label,percent(x.p))}${i===6||x.push>0?caption([i===6?x.period:'',x.push>0?'Возврат '+percent(x.push):''].filter(Boolean).join(' · ')):''}${offers(g,x,now)}</div>`
+      ).join('');
+      return section('m'+i,label,html,'market');
+    }).join('');
+    return section('markets','Рынки и коэффициенты',body && caption('Вероятности по распределению счёта. Хозяева указаны первыми. Время получения цен по Москве.')+body);
+  }
+  function stats(ev,g) {
+    return section('teams','Команды и вратари',['home','away'].map(k=>{
+      const code=ev[k],t=team(code),side=g?.[k];
+      const details=[];
+      if(num(t?.pts)&&num(t.gp)) details.push(t.pts+' очк. за '+t.gp+' игр');
+      if(t?.l10) details.push('10 игр · '+t.l10);
+      if (num(side?.xg)) details.push('Ожидаемые голы · '+number(side.xg));
+      if (side?.goalie) details.push(side.goalie+(side.goalie_status==='Confirmed'?' · подтверждён':' · не подтверждён'));
+      if(!details.length) return '';
+      return `<div class="club">${logo(code)}<strong>${esc(name(code))}</strong></div>${caption(details.join('  /  '))}`;
+    }).join(''));
+  }
+  function validation() {
+    const a=S.analytics, v=a?.gate_stats;
+    if(!v || !Number.isInteger(v.n_version)) return '';
+    const target=v.next_checkpoint;
+    const summary=row('Проверено матчей',v.n_version)+(Number.isInteger(target)&&target>v.n_version?row('Следующая проверка',target):'');
+    const clv=Number.isInteger(v.paper_n)&&num(a.gate?.min_bets)?row('Сравнено с закрытием',v.paper_n+' из '+a.gate.min_bets):'';
+    return section('gate','Проверка модели',summary+clv+caption('Последняя проверка охватывает '+v.checkpoint+' матчей. Прогноз сравнивается с рынком, а цена — с последней ценой той же конторы перед началом.'));
+  }
+  function gameDetails(ev,g,decision,result,now){
+    const bet=decision.kind==='bet', p=decision.pick;
+    const header=bet?selection(p,ev):decision.reason;
+    let out=`<div class="reason ${bet?'bet':''}">${bet?tick:info}<p>${esc(header)}</p></div>`;
+    if(result && ['OT','SO'].includes(result.end)) out+=row('После 60 минут',result.reg_home+' : '+result.reg_away);
+    if(bet){
+      out+=p.quotes.map(q=>quoteRow(q.book,q.odds,utc(q.updated_utc))).join('');
+      out+=row('Вероятность выигрыша',percent(p.p*(1-p.push)));
+      if(p.push>0) out+=row('Вероятность возврата',percent(p.push));
+      out+=caption('Время цены по Москве. Если цена изменилась, решение нужно проверить заново.');
+    }
+    if(!g) return out+stats(ev,null);
+    const a=g.probs, h=a?.blend_home, gen=utc(g.line_source?.generated_utc);
+    const past=now>=utc(ev.start_utc) || result;
+    if(prob(h)){
+      out+=`<h2 class="feature">${past?'Прогноз до матча':'Победа с ОТ и буллитами'}</h2>
+        <div class="meter-key"><span>${esc(name(ev.home))} <b>${percent(h)}</b></span><span>${esc(name(ev.away))} <b>${percent(1-h)}</b></span></div>
+        <div class="meter" aria-hidden="true"><span style="width:${100*h}%"></span><span></span></div>`;
+      out+=caption((num(gen)?'Расчёт '+stamp(gen)+' МСК':'Время расчёта не подтверждено')+
+        (num(a.market_weight)&&prob(a.market_home)?' · доля рынка '+Math.round(100*a.market_weight)+'%':''));
+    }
+    if(!past && decision.kind!=='bet'){
+      const terms=list(g.winner).slice(0,2).map((v,i)=>{
+        const html=offers(g,v,now);
+        if(!html) return '';
+        return `<div class="market-row"><strong>${esc(name(i?ev.away:ev.home))}</strong>${html}</div>`;
+      }).join('');
+      if(terms) {
+        const main=list(a?.sides).map(s=>{
+          if(!['home','away'].includes(s?.side) || !price(s.price) || typeof s.book!=='string') return '';
+          const bs=s.book.split('/');
+          const market=g.winner?.[s.side==='home'?0:1];
+          const offer=unique(market?.books,b=>b?.source==='США');
+          if(!bs.length || offer?.book!==s.book || offer.odds!==s.price || !bs.every(b=>{
+            const t=quote(g,b);
+            const same=list(market.books).filter(x=>x?.source===b);
+            return fresh(t,now) && t<=gen && same.length<=1 && same.every(bk=>bk.odds===s.price);
+          })) return '';
+          const t=Math.min(...bs.map(b=>quote(g,b)));
+          return quoteRow(name(ev[s.side])+' · '+bs.join(' / '),s.price,t);
+        }).join('');
+        if (main) out+=`<h3 class="feature">Цены расчёта</h3>${main}${caption('Коэффициент и время цены, МСК')}`;
+        else out+=section('ml','Коэффициенты на победу',terms+caption('Время цены по Москве.'));
+      } else if (fresh(gen,now)) out+=caption('Подтверждённых свежих цен на победу нет.');
+    }
+    if(!past && !verifiedGate(S.analytics,g.line_source?.model_version,now) && !decision.reason.includes('Преимущество'))
+      out+=caption(S.analytics?.gate?.proven===false?'Преимущество модели над рынком пока не подтверждено.':'Нет подтверждения модели для этой линии.');
+    if(!past && g.notes?.some?.(n=>n?.severity==='STALE'&&/вратар/i.test(n.text))) out+=caption('Статус вратарей требует обновления.');
+    const forecasts=prob(a?.model_home)&&prob(a?.market_home)?
+      row('Только модель',percent(a.model_home)+' / '+percent(1-a.model_home))+
+      row('Рынок без маржи',percent(a.market_home)+' / '+percent(1-a.market_home))+
+      row('Итог',percent(h)+' / '+percent(1-h))+
+      caption(`${name(ev.home)} / ${name(ev.away)}. Рынки ниже рассчитаны по распределению счёта и могут немного отличаться.`):'';
+    out+=section('forecast','Состав прогноза',forecasts)+allMarkets(g,now)+stats(ev,g);
+    if(!past) out+=validation();
+    return out;
+  }
+  function finalScore(ev, now){
+    const r=S.meta?.results?.[ev.id];
+    return now>=utc(ev.start_utc) && r && ['OT','SO','REG'].includes(r.end) &&
+      [r.fin_away,r.fin_home,r.reg_away,r.reg_home].every(x=>Number.isInteger(x) && x>=0) && r.fin_away!==r.fin_home ? r : null;
+  }
+  function renderGame(ev,now) {
+    const result=finalScore(ev,now), g=bind(S.item,S.doc,ev);
+    const decision=decide({ev,g,item:S.item,doc:S.doc,status:S.status,analytics:S.analytics,result,now,offline:S.offline});
+    const kind=decision.kind;
+    const end={OT:' · ОТ',SO:' · Б',REG:''};
+    const text={pass:'Пропуск',waiting:'Ждём линию',closed:'Закрыто',final:'Завершён'+(end[result?.end]||''),bet:'Ставка'}[kind];
+    const side=k=>`<div class="team">${logo(ev[k])}<span>${esc(name(ev[k]))}</span>${result?`<strong class="score">${result['fin_'+k]}</strong>`:''}</div>`;
+    const label=`${name(ev.home)} — ${name(ev.away)}, ${time(utc(ev.start_utc))} МСК. ${text}`;
+    return `<details data-game="${ev.id}" class="gcard" data-decision="${kind}">
+      <summary class="game" aria-label="${esc(label)}">
+        <time class="time" datetime="${ev.start_utc}">${time(utc(ev.start_utc))}<small>МСК</small></time>
+        <span class="clubs">${side('home')}${side('away')}</span>
+        <span class="status ${kind}">${kind==='bet'?tick:''}${esc(text)}</span>${arrow}
+      </summary>
+      <div class="inside">${gameDetails(ev,g,decision,result,now)}</div>
+    </details>`;
+  }
+  function render(){
+    clearTimeout(S.timer);
+    tabs();
+    const now=Date.now();
+    const opened=Array.from(view.querySelectorAll('details[open]')).map(el=>[el.closest('[data-game]')?.dataset.game,el.dataset.fold]);
+    const prior=view.querySelector('.previous');
+    const expanded=prior?.open;
+    const selected=document.activeElement?.closest('[data-game]')?.dataset.game;
+    const which=document.activeElement?.closest('[data-fold]')?.dataset.fold;
+    let html=S.offline?`<div class="warning" role="alert">Обновление недоступно. Решения заблокированы.<br>${retry}</div>`:'';
+    const rows=list(S.item?.sched).slice().sort((a,b)=>utc(a.start_utc)-utc(b.start_utc));
+    const next=rows.filter(ev=>utc(ev.start_utc)>now);
+    const closed=rows.filter(ev=>utc(ev.start_utc)<=now);
+    const gameGroup=items=>`<div class="matches">${items.map(ev=>renderGame(ev,now)).join('')}</div>`;
+    if (!rows.length && !S.offline) {
+      const dates=list(S.index?.dates).map(d=>d.date).sort();
+      const future=dates.find(d=>d>S.day);
+      const message=S.invalid?'Не удалось проверить расписание.':S.day>dates[dates.length-1]?'Расписание ещё не опубликовано.':'На этот день матчей нет.';
+      html+=`<div class="empty">${message}${S.invalid?'<br>'+retry:future?`<br><button type="button" class="retry" data-day="${esc(future)}">К матчам ${esc(short(future))}</button>`:''}</div>`;
+    }
+    if(next.length) html+=gameGroup(next);
+    if(closed.length) {
+      if(!next.length) html+=gameGroup(closed);
+      else html+=`<details class="previous" data-fold="previous" ${expanded?'open':''}><summary class="section">Ранее сегодня · ${closed.length} ${arrow}</summary>${gameGroup(closed)}</details>`;
+    }
+    view.innerHTML=html;
+    function find(game,fold){
+      const scope=game?view.querySelector('[data-game="'+game+'"]'):view;
+      return fold?scope?.querySelector('[data-fold="'+fold+'"]'):scope;
+    }
+    for(const [game,fold] of opened){ const el=find(game,fold); if(el) { el.open=true; if(game && el.closest('.previous'))el.closest('.previous').open=true; } }
+    if(selected || which) find(selected,which)?.querySelector('summary')?.focus({preventScroll:true});
+    const changes=[Date.parse(shift(S.today,1)+'T00:00:00+03:00')];
+    for(const ev of next){
+      changes.push(utc(ev.start_utc));
+      const g=bind(S.item,S.doc,ev);
+      if (!g) continue;
+      const src=g.line_source;
+      const run=utc(String(src?.run_id||'').replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/,'$1-$2-$3T$4:$5:$6Z'));
+      for(const t of [run, utc(src?.generated_utc),quote(g,'Марафон'),quote(g,'Fonbet'),...list(g.quotes?.us).map(q=>utc(q?.updated_utc))]) {
+        if (num(t)) changes.push(t+3*HOUR+1);
+      }
+    }
+    const wake=Math.min(...changes.filter(t=>t>now));
+    if(num(wake)) S.timer=setTimeout(checkClock,Math.max(1,wake-Date.now()));
+  }
+  function checkClock(){
+    const today=date(Date.now());
+    if(S.today!==today){
+      if(S.day===S.today) S.day=today;
+      S.today=today; S.loaded=false;
+      refresh();
+    } else if(S.loaded) render();
+  }
+  async function json(file,signal,nonce){
+    const r=await fetch('data/'+file+'.json?v='+nonce,{cache:'no-store',signal,credentials:'omit'});
+    if(!r.ok) throw Error('download');
+    return JSON.parse((await r.text()).replace(/^\uFEFF/,''));
+  }
+  async function refresh(){
+    const seq=++S.seq, day=S.day, nonce=Date.now();
+    S.request?.abort();
+    const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),14000);
+    S.request=controller; S.fetching=true;
+    reload.setAttribute('aria-busy','true');
+    tabs();
+    if(!S.loaded) view.innerHTML='<p class="empty" role="status">Загружаем матчи…</p>';
+    const read=f=>json(f,controller.signal,nonce);
+    try {
+      const [index,meta,status,analytics]=await Promise.all([read('moscow-index'),read('meta').catch(()=>null),read('run_status').catch(()=>null),read('analytics').catch(()=>null)]);
+      if(seq!==S.seq) return;
+      const item=schedule(index,day);
+      const doc=item?.line ? await read('msk-'+day).catch(()=>null) : null;
+      if(seq!==S.seq) return;
+      const malformed=item?.line && (!doc || doc.date!==day || doc.time_zone!==Line.ZONE ||
+            doc.generated_utc!==item.generated_utc || !Array.isArray(doc.games));
+      const offline=!!(malformed || !meta?.teams || !status?.status || !analytics?.gate);
+      Object.assign(S,{index,meta,status,analytics,item,doc:malformed?null:doc,offline,invalid:!index.dates.length,loaded:true});
+      render();
+      announce.textContent=offline?'Не все данные доступны. Рекомендации отключены.':'Матчи обновлены';
+    } catch {
+      if(seq!==S.seq) return;
+      S.offline=true;
+      if (!S.loaded) { S.item=null; S.doc=null; }
+      try { render(); } catch { view.innerHTML=`<div class="warning" role="alert">Не удалось проверить данные.<br>${retry}</div>`; }
+      announce.textContent='Данные недоступны';
+    } finally {
+      clearTimeout(timeout);
+      if(seq===S.seq){S.fetching=false;reload.setAttribute('aria-busy','false');}
+    }
+  }
+  function navigate(e){
+    const day=e.target.closest('button[data-day]')?.dataset.day;
+    if(!day || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day===S.day) return;
+    clearTimeout(S.timer);
+    S.day=day; S.loaded=false; S.item=null; S.doc=null;
+    refresh();
+  }
+  nav.addEventListener('click',navigate);
+  view.addEventListener('click',e=>{ if(e.target.closest('[data-retry]'))refresh(); else navigate(e); });
+  reload.addEventListener('click',refresh);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkClock();if(!S.fetching) refresh();}});
+  window.addEventListener('offline',()=>{S.offline=true;S.request?.abort();if(S.loaded)render();});
+  window.addEventListener('online',()=>{if(!document.hidden)refresh();});
+  window.addEventListener('pageshow',e=>{if(e.persisted){checkClock();if(!S.fetching)refresh();}});
+  setInterval(()=>{ if(!document.hidden&&!S.fetching){ if(date(Date.now())!==S.today)checkClock(); else refresh(); } },120000);
+  refresh();
 })();
 </script>
+</body>
+</html>
