@@ -314,7 +314,32 @@ const Line = (() => {
     if (!pickOK(ev,g,run,now)) return skip('Нет однозначного решения с подтверждённой ценой.');
     return {kind:'bet',pick:g.pick,reason:'Модель подтвердила исход по указанной цене.'};
   }
-  return {list,num,utc,date,msk,prob,price,unique,fresh,quote,schedule,bind,decide,verifiedGate,marketLabel,match,HOUR,ZONE};
+  function latest(feed,g,now){
+    if(!g || now>=utc(g.start_utc) || !fresh(utc(feed?.created),now,600000) || feed.date!==date(utc(g.start_utc)))return null;
+    const r=unique(feed.games,x=>x?.id===String(g.id));
+    if(!r || r.key!==g.key || r.start!==g.start_utc || r.run!==g.line_source?.run_id)return null;
+    const valid=t=>fresh(utc(t),now,600000)&&utc(t)>=utc(g.line_source.generated_utc)&&utc(t)<=utc(feed.created);
+    const players={},prices=[];
+    for(const side of ['home','away']){
+      const p=r.players?.[side];
+      if(valid(p?.at)&&typeof p.name==='string'&&p.name.trim()&&p.name.length<=65&&typeof p.status==='string')players[side]=p;
+    }
+    for(const book of [...books,'Fonbet','Marathon']){
+      const q=unique(r.prices,v=>v?.book===book);
+      if(valid(q?.at)&&price(q.home)&&price(q.away)&&q.home<100&&q.away<100)prices.push(q);
+    }
+    return {players,prices};
+  }
+  function guard(d,g,l){
+    if(d.kind!=='bet')return d;
+    const p=d.pick;
+    if(!l||!['home','away'].every(s=>l.players[s]?.name===g[s].goalie&&l.players[s].status==='Confirmed'&&g[s].goalie_status==='Confirmed'))
+      return {kind:'pass',reason:'Нужно проверить вратарей и обновить прогноз.'};
+    if(p.market!=='ML'||!p.quotes.every(q=>l.prices.some(v=>v.book===q.book&&Math.round(v[p.selection]*1000)/1000===q.odds)))
+      return {kind:'pass',reason:'Нет свежего подтверждения цены расчёта.'};
+    return d;
+  }
+  return {latest,guard,list,num,utc,date,msk,prob,price,unique,fresh,quote,schedule,bind,decide,verifiedGate,marketLabel,match,HOUR,ZONE};
 })();
 </script>
 <script>
@@ -445,14 +470,16 @@ const Line = (() => {
     }).join('');
     return section('markets','Рынки и коэффициенты',body && caption('Вероятности по распределению счёта. Хозяева указаны первыми. Время получения цен по Москве.')+body);
   }
-  function stats(ev,g) {
+  function stats(ev,g,live) {
     return section('teams','Команды и вратари',['home','away'].map(k=>{
       const code=ev[k],t=team(code),side=g?.[k];
       const details=[];
       if(num(t?.pts)&&num(t.gp)) details.push(t.pts+' очк. за '+t.gp+' игр');
       if(t?.l10) details.push('10 игр · '+t.l10);
       if (num(side?.xg)) details.push('Ожидаемые голы · '+number(side.xg));
-      if (side?.goalie) details.push(side.goalie+(side.goalie_status==='Confirmed'?' · подтверждён':' · не подтверждён'));
+      const player=live?.players[k];
+      if(player) details.push(player.name+(player.status==='Confirmed'?' · подтверждён':' · не подтверждён')+' · '+time(utc(player.at))+' МСК');
+      else if (side?.goalie) details.push(side.goalie+(side.goalie_status==='Confirmed'?' · подтверждён':' · не подтверждён')+' на момент расчёта');
       if(!details.length) return '';
       return `<div class="club">${logo(code)}<strong>${esc(name(code))}</strong></div>${caption(details.join('  /  '))}`;
     }).join(''));
@@ -486,7 +513,14 @@ const Line = (() => {
       out+=caption((num(gen)?'Расчёт '+stamp(gen)+' МСК':'Время расчёта не подтверждено')+
         (num(a.market_weight)&&prob(a.market_home)?' · доля рынка '+Math.round(100*a.market_weight)+'%':''));
     }
-    if(!past && decision.kind!=='bet'){
+    const live=S.offline?null:Line.latest(S.live,g,now);
+    if(!past && live?.prices.length){
+      out+='<h3 class="feature">Победа с ОТ и буллитами</h3>'+caption(name(ev.home)+' / '+name(ev.away)+' · время проверки, МСК');
+      for(const q of live.prices)out+=row((q.book==='Marathon'?'Марафон':q.book)+' · '+time(utc(q.at)),odds(q.home)+' / '+odds(q.away));
+    }else if(!past)out+=caption('Свежие цены на победу не подтверждены.');
+    if(!past && live && ['home','away'].some(s=>live.players[s]&&live.players[s].name!==g[s].goalie))
+      out+=caption('Вратарь изменился. Прогноз рассчитан до замены.');
+    if(!past && decision.kind!=='bet' && !live?.prices.length){
       const terms=list(g.winner).slice(0,2).map((v,i)=>{
         const html=offers(g,v,now);
         if(!html) return '';
@@ -518,7 +552,7 @@ const Line = (() => {
       row('Рынок без маржи',percent(a.market_home)+' / '+percent(1-a.market_home))+
       row('Итог',percent(h)+' / '+percent(1-h))+
       caption(`${name(ev.home)} / ${name(ev.away)}. Рынки ниже рассчитаны по распределению счёта и могут немного отличаться.`):'';
-    out+=section('forecast','Состав прогноза',forecasts)+allMarkets(g,now)+stats(ev,g);
+    out+=section('forecast','Состав прогноза',forecasts)+allMarkets(g,now)+stats(ev,g,live);
     if(!past) out+=validation();
     return out;
   }
@@ -529,7 +563,7 @@ const Line = (() => {
   }
   function renderGame(ev,now) {
     const result=finalScore(ev,now), g=bind(S.item,S.doc,ev);
-    const decision=decide({ev,g,item:S.item,doc:S.doc,status:S.status,analytics:S.analytics,result,now,offline:S.offline});
+    const decision=Line.guard(decide({ev,g,item:S.item,doc:S.doc,status:S.status,analytics:S.analytics,result,now,offline:S.offline}),g,Line.latest(S.live,g,now));
     const kind=decision.kind;
     const end={OT:' · ОТ',SO:' · Б',REG:''};
     const text={pass:'Пропуск',waiting:'Ждём линию',closed:'Закрыто',final:'Завершён'+(end[result?.end]||''),bet:'Ставка'}[kind];
@@ -587,6 +621,7 @@ const Line = (() => {
         if (num(t)) changes.push(t+3*HOUR+1);
       }
     }
+    for(const r of list(S.live?.games))for(const v of [...list(r.prices),r.players?.home,r.players?.away])changes.push(utc(v?.at)+600001);
     const wake=Math.min(...changes.filter(t=>t>now));
     if(num(wake)) S.timer=setTimeout(checkClock,Math.max(1,wake-Date.now()));
   }
@@ -616,12 +651,12 @@ const Line = (() => {
       const [index,meta,status,analytics]=await Promise.all([read('moscow-index'),read('meta').catch(()=>null),read('run_status').catch(()=>null),read('analytics').catch(()=>null)]);
       if(seq!==S.seq) return;
       const item=schedule(index,day);
-      const doc=item?.line ? await read('msk-'+day).catch(()=>null) : null;
+      const [doc,live]=item?.line ? await Promise.all([read('msk-'+day).catch(()=>null),read('live').catch(()=>null)]) : [null,null];
       if(seq!==S.seq) return;
       const malformed=item?.line && (!doc || doc.date!==day || doc.time_zone!==Line.ZONE ||
             doc.generated_utc!==item.generated_utc || !Array.isArray(doc.games));
       const offline=!!(malformed || !meta?.teams || !status?.status || !analytics?.gate);
-      Object.assign(S,{index,meta,status,analytics,item,doc:malformed?null:doc,offline,invalid:!index.dates.length,loaded:true});
+      Object.assign(S,{index,meta,status,analytics,item,live,doc:malformed?null:doc,offline,invalid:!index.dates.length,loaded:true});
       render();
       announce.textContent=offline?'Не все данные доступны. Рекомендации отключены.':'Матчи обновлены';
     } catch {
