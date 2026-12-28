@@ -468,7 +468,7 @@ const Line = (() => {
       ).join('');
       return section('m'+i,label,html,'market');
     }).join('');
-    return section('markets','Рынки и коэффициенты',body && caption('Вероятности по распределению счёта. Хозяева указаны первыми. Время получения цен по Москве.')+body);
+    return section('markets','Рынки на момент расчёта',body && caption('Вероятности по распределению счёта. Хозяева указаны первыми. Время получения цен по Москве.')+body);
   }
   function stats(ev,g,live) {
     return section('teams','Команды и вратари',['home','away'].map(k=>{
@@ -515,7 +515,7 @@ const Line = (() => {
     }
     const live=S.offline?null:Line.latest(S.live,g,now);
     if(!past && live?.prices.length){
-      out+='<h3 class="feature">Победа с ОТ и буллитами</h3>'+caption(name(ev.home)+' / '+name(ev.away)+' · время проверки, МСК');
+      out+='<h3 class="feature">Свежие коэффициенты</h3>'+caption(name(ev.home)+' / '+name(ev.away)+' · время проверки, МСК');
       for(const q of live.prices)out+=row((q.book==='Marathon'?'Марафон':q.book)+' · '+time(utc(q.at)),odds(q.home)+' / '+odds(q.away));
     }else if(!past)out+=caption('Свежие цены на победу не подтверждены.');
     if(!past && live && ['home','away'].some(s=>live.players[s]&&live.players[s].name!==g[s].goalie))
@@ -541,12 +541,12 @@ const Line = (() => {
           return quoteRow(name(ev[s.side])+' · '+bs.join(' / '),s.price,t);
         }).join('');
         if (main) out+=`<h3 class="feature">Цены расчёта</h3>${main}${caption('Коэффициент и время цены, МСК')}`;
-        else out+=section('ml','Коэффициенты на победу',terms+caption('Время цены по Москве.'));
+        else out+=section('ml','Цены на момент расчёта',terms+caption('Время цены по Москве.'));
       } else if (fresh(gen,now)) out+=caption('Подтверждённых свежих цен на победу нет.');
     }
     if(!past && !verifiedGate(S.analytics,g.line_source?.model_version,now) && !decision.reason.includes('Преимущество'))
       out+=caption(S.analytics?.gate?.proven===false?'Преимущество модели над рынком пока не подтверждено.':'Нет подтверждения модели для этой линии.');
-    if(!past && g.notes?.some?.(n=>n?.severity==='STALE'&&/вратар/i.test(n.text))) out+=caption('Статус вратарей требует обновления.');
+    if(!past && !(live?.players.home && live?.players.away) && g.notes?.some?.(n=>n?.severity==='STALE'&&/вратар/i.test(n.text))) out+=caption('Статус вратарей требует обновления.');
     const forecasts=prob(a?.model_home)&&prob(a?.market_home)?
       row('Только модель',percent(a.model_home)+' / '+percent(1-a.model_home))+
       row('Рынок без маржи',percent(a.market_home)+' / '+percent(1-a.market_home))+
